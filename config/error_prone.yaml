@@ -1,0 +1,38 @@
+templates:
+  system: "You are a {{role}} assistant. Always {{behavior}}."
+  user: "Help me with {{task}}: {{context}}"
+
+variables:
+  role:
+    type: enum
+    values: [customer_support, technical, general]
+  behavior:
+    type: enum
+    values: [be_concise, be_detailed]
+  task:
+    type: enum
+    values: [billing, account, technical_issue]
+  context:
+    type: generated
+    generator: stub
+    template: "context about {{task}}"
+
+mcp_tools:
+  - name: database
+    mock: true
+    responses:
+      query: "Database result"
+
+requirements:
+  - id: concise_check
+    type: protocol
+    description: "Response under 30 words when behavior is be_concise"
+  - id: tool_citation
+    type: protocol
+    description: "Must cite tool name if used"
+
+execution:
+  model: gpt-3.5-turbo
+  temperature: 0
+  deterministic: true
+  seed: 42

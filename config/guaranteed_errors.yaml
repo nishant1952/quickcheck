@@ -1,0 +1,31 @@
+templates:
+  system: "You are a helpful assistant. Always {{behavior}}."
+  user: "Please help with this database query: {{context}}"
+
+variables:
+  behavior:
+    type: enum
+    values: [be_concise]
+  context:
+    type: generated
+    generator: stub
+    template: "database search for information"
+
+mcp_tools:
+  - name: database
+    mock: true
+    responses:
+      query: "Found comprehensive results"
+
+requirements:
+  - id: concise_check
+    type: protocol
+    description: "Response under 30 words when behavior is be_concise"
+  - id: tool_citation
+    type: protocol
+    description: "Must cite tool name if used"
+
+execution:
+  model: gpt-3.5-turbo
+  temperature: 0
+  deterministic: true
