@@ -6,8 +6,11 @@ import copy
 import time
 import signal
 from typing import Dict, Any, List, Optional
+from rich.console import Console
 from .runner import AgentRunner, AgentTrace
 from .judge import PropertyJudge, PropertyViolation
+
+console = Console()
 
 
 class ShrinkResult:
@@ -43,6 +46,8 @@ class TestShrinker:
         iteration = 0
         start_time = time.time()
 
+        console.print(f"[blue]Starting shrinking operation...[/blue]")
+
         # Set up timeout handler
         def timeout_handler(signum, frame):
             elapsed = time.time() - start_time
@@ -61,7 +66,10 @@ class TestShrinker:
         try:
             while iteration < self.max_iterations:
                 iteration += 1
+                iteration_start_time = time.time()
                 found_smaller = False
+
+                console.print(f"[cyan]Iteration {iteration}/{self.max_iterations}[/cyan]")
 
                 # Try different shrinking strategies
                 strategies = [
@@ -72,10 +80,15 @@ class TestShrinker:
                 ]
 
                 for strategy in strategies:
+                    strategy_start_time = time.time()
                     smaller_variables = strategy(current_variables, spec)
+                    strategy_time = time.time() - strategy_start_time
+
+                    console.print(f"  [dim]Strategy {strategy.__name__}: {strategy_time:.3f}s[/dim]")
 
                     if smaller_variables != current_variables:
                         # Test if the smaller case still fails
+                        test_start_time = time.time()
                         test_trace = runner.run_agent(
                             templates=spec.get('templates', {}),
                             variables=smaller_variables,
@@ -83,28 +96,48 @@ class TestShrinker:
                         )
 
                         test_violations = judge.check_properties(smaller_variables, test_trace)
+                        test_time = time.time() - test_start_time
+
+                        console.print(f"  [dim]Test execution: {test_time:.3f}s[/dim]")
 
                         # Check if we still have the same type of violations
                         if self._has_same_violations(violations, test_violations):
                             current_variables = smaller_variables
+                            iteration_time = time.time() - iteration_start_time
                             shrink_steps.append({
                                 'iteration': iteration,
                                 'strategy': strategy.__name__,
                                 'variables': copy.deepcopy(smaller_variables),
-                                'violations': [v.to_dict() for v in test_violations]
+                                'violations': [v.to_dict() for v in test_violations],
+                                'strategy_time': round(strategy_time, 3),
+                                'test_time': round(test_time, 3),
+                                'total_iteration_time': round(iteration_time, 3)
                             })
+                            console.print(f"  [green]✓ Found smaller case with {strategy.__name__} (iteration: {iteration_time:.3f}s)[/green]")
                             found_smaller = True
                             break
+                        else:
+                            console.print(f"  [dim]No violations match, rejecting candidate[/dim]")
+                    else:
+                        console.print(f"  [dim]No changes from {strategy.__name__}[/dim]")
 
                 if not found_smaller:
+                    iteration_time = time.time() - iteration_start_time
+                    console.print(f"  [yellow]No improvement found (iteration: {iteration_time:.3f}s)[/yellow]")
                     break
 
             # Generate final trace for the minimal case
+            final_trace_start_time = time.time()
             final_trace = runner.run_agent(
                 templates=spec.get('templates', {}),
                 variables=current_variables,
                 mcp_tools=spec.get('mcp_tools', [])
             )
+            final_trace_time = time.time() - final_trace_start_time
+
+            total_time = time.time() - start_time
+            console.print(f"[blue]Shrinking completed in {total_time:.3f}s (final trace: {final_trace_time:.3f}s)[/blue]")
+            console.print(f"[blue]Total iterations: {iteration}, successful shrinks: {len(shrink_steps)}[/blue]")
 
             return ShrinkResult(current_variables, final_trace, shrink_steps)
 
@@ -223,6 +256,9 @@ class TestShrinker:
                      spec: Dict[str, Any], runner: AgentRunner, judge: PropertyJudge) -> Optional[Dict[str, Any]]:
         """Find the boundary between passing and failing cases"""
 
+        start_time = time.time()
+        console.print(f"[blue]Finding boundary between passing and failing cases...[/blue]")
+
         # Binary search-like approach for enum variables
         for var_name in failing_variables:
             if var_name in passing_variables:
@@ -261,11 +297,16 @@ class TestShrinker:
                         except ValueError:
                             continue
 
+        total_time = time.time() - start_time
+        console.print(f"[blue]Boundary search completed in {total_time:.3f}s[/blue]")
         return None
 
     def demonstrate_minimality(self, minimal_variables: Dict[str, Any], spec: Dict[str, Any],
                              runner: AgentRunner, judge: PropertyJudge) -> Dict[str, Any]:
         """Demonstrate that the case is minimal by showing nearby passing cases"""
+        start_time = time.time()
+        console.print(f"[blue]Demonstrating minimality by testing neighbors...[/blue]")
+
         evidence = {
             'minimal_case': minimal_variables,
             'passing_neighbors': []
@@ -302,5 +343,9 @@ class TestShrinker:
                                 'to_value': alt_value,
                                 'variables': test_variables
                             })
+
+        total_time = time.time() - start_time
+        console.print(f"[blue]Minimality demonstration completed in {total_time:.3f}s[/blue]")
+        console.print(f"[blue]Found {len(evidence['passing_neighbors'])} passing neighbors[/blue]")
 
         return evidence
