@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 """
 QuickCheck for LLM Agents - Property-based testing harness
 """
