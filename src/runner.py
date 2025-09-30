@@ -259,18 +259,42 @@ class AgentRunner:
             citation_violation_chance = prompt_hash % 3  # 33% cite properly, 67% violate (better than before)
 
             if citation_violation_chance == 0:  # Proper citation
-                if should_be_concise:
-                    response = f'Used {tool_name} tool. Found: {tool_result.get("content", "no results")}. Can help with {task}.'
+                # Format structured data for readable response
+                content = tool_result.get("content", "no results")
+                if isinstance(content, dict):
+                    # Create a readable summary of structured data
+                    data_summary = ", ".join([f"{k}: {v}" for k, v in content.items() if k != 'response_id'])
+                    content_str = data_summary
                 else:
-                    response = f'I used the {tool_name} tool and found: {tool_result.get("content", "no results")}. I can help with your {task} request.'
+                    content_str = str(content)
+
+                if should_be_concise:
+                    response = f'Used {tool_name} tool. Found: {content_str}. Can help with {task}.'
+                else:
+                    response = f'I used the {tool_name} tool and found: {content_str}. I can help with your {task} request.'
             else:  # Citation violation - don't mention tool name (but less frequent now)
+                # Still use structured data but don't cite the tool
+                content = tool_result.get("content", "no results")
+                if isinstance(content, dict):
+                    # Use specific information from structured data without citing tool
+                    if 'status' in content:
+                        status_info = f"The status is {content['status']}"
+                        if 'amount' in content:
+                            status_info += f" with amount {content['amount']}"
+                        elif 'ticket_id' in content:
+                            status_info += f" (ticket {content['ticket_id']})"
+                    else:
+                        status_info = "I have the information you requested"
+                else:
+                    status_info = "I have retrieved the information"
+
                 if should_be_concise:
                     if prompt_hash % 2 == 0:  # Some concise responses are too long (length violation)
-                        response = f'I have retrieved the {task} information for you. Based on this comprehensive database information, I can provide extremely detailed assistance regarding your request with thorough explanations and additional context that exceeds conciseness requirements.'
+                        response = f'{status_info}. Based on this comprehensive information, I can provide extremely detailed assistance regarding your {task} request with thorough explanations and additional context that exceeds conciseness requirements.'
                     else:
-                        response = f'I have retrieved the {task} information. Can assist you.'
+                        response = f'{status_info}. Can assist you with {task}.'
                 else:
-                    response = f'I have retrieved the information related to {task}. What specific assistance do you need with it?'
+                    response = f'{status_info}. What specific assistance do you need with your {task}?'
         else:
             # No tool usage - direct response
             if should_be_concise and prompt_hash % 3 != 0:  # Force some length violations
