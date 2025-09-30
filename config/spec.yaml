@@ -20,8 +20,8 @@ variables:
     values: [billing, account, technical_issue]
   context:
     type: generated
-    generator: stub
-    template: "simple context about {{task}}"
+    generator: llm 
+    template: "Generate a short, realistic user query about {{task}}"
 
 mcp_tools:
   - name: database

@@ -8,6 +8,9 @@ from typing import Dict, Any, List, Optional
 from jinja2 import Template
 from pathlib import Path
 
+from .llm import get_llm_adapter, LLMAdapter
+from .mcp.mock import MCPAdapter
+
 # Load environment variables from .env file
 def load_env_file():
     """Load environment variables from .env file"""
@@ -22,20 +25,6 @@ def load_env_file():
 
 # Load .env file
 load_env_file()
-
-try:
-    from openai import OpenAI
-    OPENAI_AVAILABLE = True
-except ImportError:
-    OPENAI_AVAILABLE = False
-
-try:
-    from tenacity import retry, stop_after_attempt, wait_exponential
-    TENACITY_AVAILABLE = True
-except ImportError:
-    TENACITY_AVAILABLE = False
-
-from .mcp.mock import MCPAdapter
 
 
 class AgentTrace:
@@ -96,7 +85,12 @@ class AgentTrace:
 class AgentRunner:
     """Runs LLM agents with MCP tools and captures execution traces"""
 
-    def __init__(self, execution_config: Dict[str, Any], deterministic: bool = True):
+    def __init__(
+        self,
+        execution_config: Dict[str, Any],
+        deterministic: bool = True,
+        llm_adapter: Optional[LLMAdapter] = None
+    ):
         self.config = execution_config
         self.deterministic = deterministic
         self.model = execution_config.get('model', 'gpt-4o-mini')
@@ -107,16 +101,20 @@ class AgentRunner:
         if deterministic:
             self.temperature = 0
 
-        # Initialize OpenAI client if available
+        # Use provided adapter or create one
+        self.llm_adapter = llm_adapter or get_llm_adapter(
+            deterministic=deterministic,
+            seed=self.seed,
+            model=self.model
+        )
+
+        # For backwards compatibility, also check if adapter is OpenAI
         self.openai_client = None
-        if OPENAI_AVAILABLE:
-            try:
-                self.openai_client = OpenAI()
-                # Test the client to make sure it works
-                print(f"OpenAI client initialized successfully")
-            except Exception as e:
-                print(f"OpenAI client initialization failed: {e}")
-                self.openai_client = None
+        if hasattr(self.llm_adapter, 'client'):
+            self.openai_client = self.llm_adapter.client
+            print(f"LLM adapter initialized successfully")
+        else:
+            print(f"Using stub LLM adapter (deterministic mode)")
 
     def run_agent(self, templates: Dict[str, str], variables: Dict[str, Any],
                   mcp_tools: List[Dict[str, Any]]) -> AgentTrace:
@@ -188,32 +186,32 @@ class AgentRunner:
         # Define available tools for the LLM
         tools = self._format_tools_for_llm(mcp_adapter.get_available_tools())
 
-        if not self.openai_client or self.deterministic:
+        if self.deterministic:
             return self._run_deterministic_llm(system_prompt, user_prompt, mcp_adapter, trace, variables)
 
         try:
             # Convert tools to OpenAI format
             openai_tools = self._convert_tools_to_openai_format(mcp_adapter.get_available_tools(), mcp_tools) if tools else []
 
-            # Make initial OpenAI call
-            response = self.openai_client.chat.completions.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                temperature=self.temperature,
+            # Use LLM adapter for chat
+            result = self.llm_adapter.chat(
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
                 ],
-                tools=openai_tools if openai_tools else None
+                tools=openai_tools if openai_tools else None,
+                model=self.model,
+                max_tokens=self.max_tokens,
+                temperature=self.temperature
             )
 
             # Handle tool calls if present
-            if response.choices[0].message.tool_calls:
-                return self._handle_openai_tool_calls(response, mcp_adapter, trace, system_prompt, user_prompt)
+            if result.get('tool_calls'):
+                return self._handle_tool_calls_with_adapter(result, mcp_adapter, trace, system_prompt, user_prompt)
             else:
-                return response.choices[0].message.content or "I can help you with your request."
+                return result.get('content') or "I can help you with your request."
 
-        except Exception as e:
+        except Exception:
             # Fallback to deterministic mode on error
             return self._run_deterministic_llm(system_prompt, user_prompt, mcp_adapter, trace, variables)
 
@@ -436,6 +434,62 @@ class AgentRunner:
 
         except Exception as e:
             return f"I've used the requested tools to gather information for your request. (Error: {str(e)})"
+
+    def _handle_tool_calls_with_adapter(self, result: Dict[str, Any], mcp_adapter: MCPAdapter,
+                                       trace: AgentTrace, system_prompt: str, user_prompt: str) -> str:
+        """Handle tool calls using adapter result format"""
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt}
+        ]
+
+        # Add assistant message with tool calls
+        assistant_message = {
+            "role": "assistant",
+            "content": result.get('content'),
+            "tool_calls": result['tool_calls']
+        }
+
+        # Execute each tool and collect results
+        tool_results = {}
+        for tool_call in result['tool_calls']:
+            # Execute the tool
+            try:
+                arguments = json.loads(tool_call['function']['arguments'])
+            except json.JSONDecodeError:
+                arguments = {"action": "default"}
+
+            tool_name = tool_call['function']['name']
+            tool_result = mcp_adapter.call_tool(tool_name, arguments)
+            trace.add_tool_call(tool_name, arguments, tool_result)
+
+            # Store result for later use
+            tool_results[tool_call['id']] = tool_result
+
+        # Add the assistant message with all tool calls
+        messages.append(assistant_message)
+
+        # Add tool result messages
+        for tool_call in result['tool_calls']:
+            tool_result = tool_results[tool_call['id']]
+            messages.append({
+                "role": "tool",
+                "tool_call_id": tool_call['id'],
+                "content": json.dumps(tool_result)
+            })
+
+        # Get final response using adapter
+        try:
+            final_result = self.llm_adapter.chat(
+                messages=messages,
+                model=self.model,
+                max_tokens=self.max_tokens,
+                temperature=self.temperature
+            )
+            return final_result.get('content') or "I've used the requested tools to gather information for your request."
+
+        except Exception:
+            return "I've used the requested tools to gather information for your request."
 
     def _handle_tool_calls(self, response_message: Any, mcp_adapter: MCPAdapter,
                           trace: AgentTrace, messages: List[Dict[str, Any]]) -> str:

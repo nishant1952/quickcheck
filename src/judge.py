@@ -5,11 +5,8 @@ Implements both protocol and domain property checking
 import re
 import json
 from typing import Dict, Any, List, Optional
-try:
-    from openai import OpenAI
-    OPENAI_AVAILABLE = True
-except ImportError:
-    OPENAI_AVAILABLE = False
+
+from .llm import get_llm_adapter, LLMAdapter
 from .runner import AgentTrace
 
 
@@ -212,8 +209,9 @@ class ProtocolChecker:
 class DomainChecker:
     """Checks domain-specific properties using LLM or rules"""
 
-    def __init__(self, deterministic: bool = True):
+    def __init__(self, deterministic: bool = True, llm_adapter: Optional[LLMAdapter] = None):
         self.deterministic = deterministic
+        self.llm_adapter = llm_adapter or get_llm_adapter(deterministic=deterministic)
 
     def check_property(self, property_spec: Dict[str, Any], variables: Dict[str, Any],
                       trace: AgentTrace) -> Optional[PropertyViolation]:
@@ -265,11 +263,8 @@ class DomainChecker:
 
     def _check_domain_llm_based(self, property_spec: Dict[str, Any], variables: Dict[str, Any],
                                trace: AgentTrace) -> Optional[PropertyViolation]:
-        """OpenAI-based domain checking"""
+        """LLM-based domain checking using adapter"""
         try:
-            if not OPENAI_AVAILABLE:
-                return self._check_domain_rule_based(property_spec, variables, trace)
-
             assistant_messages = [msg for msg in trace.messages if msg['role'] == 'assistant']
             if not assistant_messages:
                 return PropertyViolation(
@@ -282,32 +277,24 @@ class DomainChecker:
             response = assistant_messages[-1]['content']
             description = property_spec.get('description', '')
 
-            judge_prompt = "Evaluate if the following response satisfies this requirement: {}\n\nContext variables: {}\nResponse: {}\n\nAnswer with YES or NO, followed by a brief explanation.".format(
-                description, json.dumps(variables), response
-            )
-
-            client = OpenAI()
-            judge_response = client.chat.completions.create(
-                model="gpt-4o-mini",
+            # Use LLM adapter judge method
+            judgment_result = self.llm_adapter.judge(
+                requirement=description,
+                context=variables,
+                response=response,
                 max_tokens=200,
-                temperature=0,
-                messages=[
-                    {"role": "system", "content": "You are a strict property judge. Evaluate responses carefully."},
-                    {"role": "user", "content": judge_prompt}
-                ]
+                temperature=0
             )
 
-            judgment = judge_response.choices[0].message.content.strip()
-
-            if judgment.upper().startswith('NO'):
+            if not judgment_result['passes']:
                 return PropertyViolation(
                     property_id=property_spec.get('id', 'domain_check'),
                     description=description,
-                    evidence='OpenAI Judge: {}'.format(judgment),
+                    evidence=f"LLM Judge: {judgment_result['explanation']}",
                     severity='medium'
                 )
 
-        except Exception as e:
+        except Exception:
             # Fallback to rule-based checking
             return self._check_domain_rule_based(property_spec, variables, trace)
 
@@ -317,10 +304,20 @@ class DomainChecker:
 class PropertyJudge:
     """Main property judge that coordinates protocol and domain checking"""
 
-    def __init__(self, requirements: List[Dict[str, Any]], deterministic: bool = True):
+    def __init__(
+        self,
+        requirements: List[Dict[str, Any]],
+        deterministic: bool = True,
+        llm_adapter: Optional[LLMAdapter] = None
+    ):
         self.requirements = requirements
         self.protocol_checker = ProtocolChecker()
-        self.domain_checker = DomainChecker(deterministic)
+
+        # Pass LLM adapter to domain checker
+        self.domain_checker = DomainChecker(
+            deterministic=deterministic,
+            llm_adapter=llm_adapter
+        )
 
     def check_properties(self, variables: Dict[str, Any], trace: AgentTrace) -> List[PropertyViolation]:
         """Check all properties against a trace"""

@@ -4,13 +4,10 @@ Handles enum sampling, LLM generation, and deterministic stubs
 """
 import random
 import itertools
-from typing import Dict, List, Any, Union
+from typing import Dict, List, Any, Union, Optional
 from jinja2 import Template
-try:
-    from openai import OpenAI
-    OPENAI_AVAILABLE = True
-except ImportError:
-    OPENAI_AVAILABLE = False
+
+from .llm import get_llm_adapter, LLMAdapter
 
 try:
     from hypothesis import strategies as st
@@ -23,11 +20,24 @@ except ImportError:
 class VariableGenerator:
     """Generates test case variables from specifications"""
 
-    def __init__(self, variable_spec: Dict[str, Any], deterministic: bool = False, seed: int = 42, use_hypothesis: bool = False):
+    def __init__(
+        self,
+        variable_spec: Dict[str, Any],
+        deterministic: bool = False,
+        seed: int = 42,
+        use_hypothesis: bool = False,
+        llm_adapter: Optional[LLMAdapter] = None
+    ):
         self.variable_spec = variable_spec
         self.deterministic = deterministic
         self.seed = seed
         self.use_hypothesis = use_hypothesis and HYPOTHESIS_AVAILABLE
+
+        # Use provided adapter or create one
+        self.llm_adapter = llm_adapter or get_llm_adapter(
+            deterministic=deterministic,
+            seed=seed
+        )
 
         if deterministic:
             random.seed(seed)
@@ -77,10 +87,15 @@ class VariableGenerator:
         generator = var_spec.get('generator', 'stub')
         template_str = var_spec.get('template', '')
 
-        if generator == 'stub' or self.deterministic:
+        # In deterministic mode, always use stubs
+        if self.deterministic:
             return self._generate_stub_value(template_str, context)
-        else:
+
+        # In non-deterministic mode, use LLM if generator is 'llm', otherwise use stub
+        if generator == 'llm':
             return self._generate_llm_value(template_str, context)
+        else:
+            return self._generate_stub_value(template_str, context)
 
     def _generate_stub_value(self, template_str: str, context: Dict[str, Any]) -> str:
         """Generate deterministic stub value"""
@@ -98,27 +113,19 @@ class VariableGenerator:
             return 'stub_value'
 
     def _generate_llm_value(self, template_str: str, context: Dict[str, Any]) -> str:
-        """Generate value using OpenAI"""
+        """Generate value using LLM adapter with bounded prompts"""
         try:
-            if not OPENAI_AVAILABLE or self.deterministic:
-                return self._generate_stub_value(template_str, context)
-
             template = Template(template_str)
             prompt = template.render(**context)
 
-            # Use OpenAI for generation
-            client = OpenAI()
-            response = client.chat.completions.create(
-                model="gpt-4o-mini",
-                max_tokens=50,
-                temperature=0.7 if not self.deterministic else 0,
-                messages=[
-                    {"role": "system", "content": "Generate a short, realistic example for the given context. Be concise."},
-                    {"role": "user", "content": prompt}
-                ]
+            # Use LLM adapter for generation
+            result = self.llm_adapter.generate(
+                prompt=prompt,
+                max_tokens=30,  # Bounded: limit output length
+                temperature=0.7
             )
 
-            return response.choices[0].message.content.strip()
+            return result
 
         except Exception as e:
             # Fallback to stub if LLM fails
