@@ -20,7 +20,7 @@ variables:
     values: [billing, account, technical_issue]
   context:
     type: generated
-    generator: llm 
+    generator: llm
     template: "Generate a short, realistic user query about {{task}}"
 
 mcp_tools:
@@ -64,3 +64,4 @@ execution:
   temperature: 0
   deterministic: false
   seed: 42
+  max_workers: 8

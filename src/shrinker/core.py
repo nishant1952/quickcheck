@@ -193,6 +193,14 @@ class HypothesisShrinker(Shrinker):
 
             self._shrink_stats['attempts'] += 1
 
+            # Check timeout (thread-safe)
+            elapsed = time.time() - self._shrink_stats['start_time']
+            if elapsed > self.timeout_seconds:
+                raise TimeoutError(
+                    f"Hypothesis shrinking timed out after {elapsed:.1f}s. "
+                    f"Tried {self._shrink_stats['attempts']} examples."
+                )
+
             # Quick check if this looks promising
             if not self._is_plausible_candidate(variables, seed_example):
                 return  # Skip obviously unrelated cases
@@ -287,21 +295,13 @@ class HypothesisShrinker(Shrinker):
 
     @contextmanager
     def _timeout_context(self):
-        """Context manager for handling timeouts during shrinking"""
-        import signal
+        """
+        Context manager for timeout handling (thread-safe version)
 
-        def timeout_handler(signum, frame):
-            elapsed = time.time() - self._shrink_stats['start_time']
-            raise TimeoutError(
-                f"Hypothesis shrinking timed out after {elapsed:.1f}s. "
-                f"Tried {self._shrink_stats['attempts']} examples."
-            )
-
-        old_handler = signal.signal(signal.SIGALRM, timeout_handler)
-        signal.alarm(self.timeout_seconds)
-
+        Timeout is now checked manually in find_failure() on each attempt,
+        so this context manager just yields without signal handling.
+        """
         try:
             yield
         finally:
-            signal.alarm(0)
-            signal.signal(signal.SIGALRM, old_handler)
+            pass  # No signal cleanup needed

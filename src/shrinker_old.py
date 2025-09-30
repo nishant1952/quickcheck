@@ -33,23 +33,14 @@ class TestShrinker(Shrinker):
 
         console.print(f"[blue]Starting shrinking operation...[/blue]")
 
-        # Set up timeout handler
-        def timeout_handler(signum, frame):
-            elapsed = time.time() - start_time
-            last_state = {
-                'iteration': iteration,
-                'variables': current_variables,
-                'elapsed_time': elapsed,
-                'total_steps': len(shrink_steps)
-            }
-            raise TimeoutError(f"Shrinking timeout after {elapsed:.1f}s. Last successful state: iteration {iteration}, variables: {current_variables}, total shrink steps: {len(shrink_steps)}")
-
-        # Set the timeout
-        old_handler = signal.signal(signal.SIGALRM, timeout_handler)
-        signal.alarm(self.timeout_seconds)
-
+        # Thread-safe timeout check (no signal.alarm which doesn't work in threads)
         try:
             while iteration < self.max_iterations:
+                # Check timeout manually at start of each iteration (thread-safe)
+                elapsed = time.time() - start_time
+                if elapsed > self.timeout_seconds:
+                    raise TimeoutError(f"Shrinking timeout after {elapsed:.1f}s. Last successful state: iteration {iteration}, variables: {current_variables}, total shrink steps: {len(shrink_steps)}")
+
                 iteration += 1
                 iteration_start_time = time.time()
                 found_smaller = False
@@ -132,10 +123,17 @@ class TestShrinker(Shrinker):
                 original_variables=original_variables
             )
 
-        finally:
-            # Clean up the alarm
-            signal.alarm(0)
-            signal.signal(signal.SIGALRM, old_handler)
+        except Exception as e:
+            # Handle any exceptions and return current state
+            total_time = time.time() - start_time
+            console.print(f"[red]Shrinking error: {e}[/red]")
+            return ShrinkResult(
+                variables=current_variables,
+                trace=original_trace,
+                steps=shrink_steps,
+                shrink_time=total_time,
+                original_variables=original_variables
+            )
 
     def _shrink_enum_variables(self, variables: Dict[str, Any], spec: Dict[str, Any]) -> Dict[str, Any]:
         """Shrink enum variables to canonical representatives"""

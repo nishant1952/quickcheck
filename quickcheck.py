@@ -7,13 +7,15 @@ import click
 import yaml
 import json
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, List, Optional
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from rich.console import Console
 from rich.table import Table
+from rich.progress import Progress, TaskID
 
 from src.generator import VariableGenerator
-from src.runner import AgentRunner
-from src.judge import PropertyJudge
+from src.runner import AgentRunner, AgentTrace
+from src.judge import PropertyJudge, PropertyViolation
 from src.shrinker.base import Shrinker
 from src.reporter import FailureReporter
 
@@ -42,6 +44,91 @@ def get_shrinker(shrinker_type: str = None) -> Shrinker:
     else:
         raise ValueError(f"Unknown shrinker implementation: {impl}. Use 'classic' or 'hypothesis'.")
 
+
+def run_and_judge_one_case(
+    case_id: int,
+    variables: Dict[str, Any],
+    spec: Dict[str, Any],
+    runner: AgentRunner,
+    judge: PropertyJudge
+) -> Dict[str, Any]:
+    """
+    Wrapper for running and judging a single test case
+    Wraps the loop body from lines 99-107 for parallel execution
+    """
+    # Run agent (existing runner.run_agent handles single case)
+    trace = runner.run_agent(
+        templates=spec.get('templates', {}),
+        variables=variables,
+        mcp_tools=spec.get('mcp_tools', [])
+    )
+
+    # Judge properties (existing judge.check_properties handles single case)
+    violations = judge.check_properties(variables, trace)
+
+    if violations:
+        return {
+            'status': 'fail',
+            'failure': {
+                'case_id': case_id,
+                'variables': variables,
+                'trace': trace,
+                'violations': violations
+            }
+        }
+    else:
+        return {
+            'status': 'pass',
+            'case_id': case_id,
+            'variables': variables
+        }
+
+
+def shrink_one_failure(
+    failure: Dict[str, Any],
+    spec: Dict[str, Any],
+    runner: AgentRunner,
+    judge: PropertyJudge,
+    shrinker: Shrinker
+) -> Dict[str, Any]:
+    """
+    Wrapper for shrinking a single failure
+    Wraps the loop body from lines 128-135 for parallel execution
+    """
+    try:
+        # Existing shrinker.shrink_failure handles single failure
+        shrunk = shrinker.shrink_failure(
+            failure['variables'],
+            failure['trace'],
+            failure['violations'],
+            spec,
+            runner,
+            judge
+        )
+        return {
+            **failure,
+            'shrunk_variables': shrunk.variables,
+            'shrunk_trace': shrunk.trace,
+            'shrink_steps': shrunk.shrink_steps
+        }
+    except TimeoutError as e:
+        return {
+            **failure,
+            'shrunk_variables': failure['variables'],
+            'shrunk_trace': failure['trace'],
+            'shrink_steps': [],
+            'shrink_error': f"Timeout: {str(e)}"
+        }
+    except Exception as e:
+        return {
+            **failure,
+            'shrunk_variables': failure['variables'],
+            'shrunk_trace': failure['trace'],
+            'shrink_steps': [],
+            'shrink_error': f"Error: {str(e)}"
+        }
+
+
 @click.group()
 def cli():
     """QuickCheck for LLM Agents - Property-based testing harness"""
@@ -55,7 +142,8 @@ def cli():
 @click.option('--output', '-o', default='results', help='Output directory for results')
 @click.option('--verbose', '-v', is_flag=True, help='Verbose output')
 @click.option('--shrinker', type=click.Choice(['classic', 'hypothesis']), default='hypothesis', help='Shrinker implementation to use')
-def run(config, cases, deterministic, seed, output, verbose, shrinker):
+@click.option('--parallel', '-p', is_flag=True, help='Enable parallel execution')
+def run(config, cases, deterministic, seed, output, verbose, shrinker, parallel):
     """Run property-based tests on LLM agent"""
 
     # Load configuration
@@ -74,79 +162,148 @@ def run(config, cases, deterministic, seed, output, verbose, shrinker):
     shrinker_impl = get_shrinker(shrinker)
     reporter = FailureReporter(output_dir=output)
 
+    # Get max_workers from config
+    max_workers = spec.get('execution', {}).get('max_workers', 1)
+
     console.print(f"[green]Running {cases} test cases from {config}[/green]")
     console.print(f"[blue]Using {shrinker} shrinker[/blue]")
+    if parallel:
+        console.print(f"[blue]Parallel execution enabled with {max_workers} workers[/blue]")
     if deterministic:
         console.print(f"[blue]Deterministic mode enabled with seed {seed}[/blue]")
 
-    # Generate test cases
+    # Phase 1: Generate test cases (sequential)
     test_cases = generator.generate_cases(cases)
 
     failures = []
     passes = 0
     all_test_variables = []
 
-    with console.status("[bold green]Running test cases...") as status:
-        for i, variables in enumerate(test_cases):
-            status.update(f"[bold green]Running test case {i+1}/{cases}")
+    # Phase 2: Run tests (parallel or sequential)
+    if parallel and max_workers > 1:
+        # Parallel execution
+        console.print(f"[cyan]Executing tests in parallel with {max_workers} workers...[/cyan]")
 
-            # Track all variables for coverage calculation
-            all_test_variables.append({'variables': variables})
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            # Submit all test cases
+            future_to_case = {
+                executor.submit(
+                    run_and_judge_one_case,
+                    i, variables, spec, runner, judge
+                ): i for i, variables in enumerate(test_cases)
+            }
 
-            # Run agent
-            trace = runner.run_agent(
-                templates=spec.get('templates', {}),
-                variables=variables,
-                mcp_tools=spec.get('mcp_tools', [])
-            )
+            # Collect results as they complete
+            with Progress() as progress:
+                task = progress.add_task("[green]Running tests...", total=cases)
 
-            # Judge properties
-            violations = judge.check_properties(variables, trace)
+                for future in as_completed(future_to_case):
+                    result = future.result()
 
-            if violations:
-                failures.append({
-                    'case_id': i,
-                    'variables': variables,
-                    'trace': trace,
-                    'violations': violations
-                })
-                if verbose:
-                    console.print(f"[red]Case {i+1}: FAILED ({len(violations)} violations)[/red]")
-            else:
-                passes += 1
-                if verbose:
-                    console.print(f"[green]Case {i+1}: PASSED[/green]")
+                    # Track variables for coverage
+                    all_test_variables.append({'variables': result.get('variables',
+                                                                       result.get('failure', {}).get('variables'))})
 
-    # Shrink failures with timeout
+                    if result['status'] == 'fail':
+                        failures.append(result['failure'])
+                        if verbose:
+                            console.print(f"[red]Case {result['failure']['case_id']+1}: FAILED[/red]")
+                    else:
+                        passes += 1
+                        if verbose:
+                            console.print(f"[green]Case {result['case_id']+1}: PASSED[/green]")
+
+                    progress.update(task, advance=1)
+    else:
+        # Sequential execution (original code)
+        with console.status("[bold green]Running test cases...") as status:
+            for i, variables in enumerate(test_cases):
+                status.update(f"[bold green]Running test case {i+1}/{cases}")
+
+                # Track all variables for coverage calculation
+                all_test_variables.append({'variables': variables})
+
+                # Run agent
+                trace = runner.run_agent(
+                    templates=spec.get('templates', {}),
+                    variables=variables,
+                    mcp_tools=spec.get('mcp_tools', [])
+                )
+
+                # Judge properties
+                violations = judge.check_properties(variables, trace)
+
+                if violations:
+                    failures.append({
+                        'case_id': i,
+                        'variables': variables,
+                        'trace': trace,
+                        'violations': violations
+                    })
+                    if verbose:
+                        console.print(f"[red]Case {i+1}: FAILED ({len(violations)} violations)[/red]")
+                else:
+                    passes += 1
+                    if verbose:
+                        console.print(f"[green]Case {i+1}: PASSED[/green]")
+
+    # Phase 3: Shrink failures (parallel or sequential)
     if failures:
         console.print(f"[yellow]Shrinking {len(failures)} failures...[/yellow]")
         shrunk_failures = []
 
-        for i, failure in enumerate(failures):
-            console.print(f"[yellow]Shrinking failure {i+1}/{len(failures)}...[/yellow]")
-            try:
-                shrunk = shrinker_impl.shrink_failure(
-                    failure['variables'],
-                    failure['trace'],
-                    failure['violations'],
-                    spec,
-                    runner,
-                    judge
-                )
-                shrunk_failures.append({
-                    **failure,
-                    'shrunk_variables': shrunk.variables,
-                    'shrunk_trace': shrunk.trace,
-                    'shrink_steps': shrunk.shrink_steps
-                })
-            except TimeoutError as e:
-                console.print(f"[red]Shrinking timeout: {str(e)}[/red]")
-                shrunk_failures.append({
-                    **failure,
-                    'shrunk_variables': failure['variables'],
-                    'shrunk_trace': failure['trace'],
-                    'shrink_steps': []
-                })
+        if parallel and max_workers > 1:
+            # Parallel shrinking
+            console.print(f"[cyan]Shrinking in parallel with {max_workers} workers...[/cyan]")
+
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                # Submit all shrinking tasks
+                future_to_failure = {
+                    executor.submit(
+                        shrink_one_failure,
+                        failure, spec, runner, judge, shrinker_impl
+                    ): i for i, failure in enumerate(failures)
+                }
+
+                # Collect results as they complete
+                with Progress() as progress:
+                    task = progress.add_task("[yellow]Shrinking...", total=len(failures))
+
+                    for future in as_completed(future_to_failure):
+                        result = future.result()
+                        shrunk_failures.append(result)
+
+                        if 'shrink_error' in result and verbose:
+                            console.print(f"[red]Shrinking error: {result['shrink_error']}[/red]")
+
+                        progress.update(task, advance=1)
+        else:
+            # Sequential shrinking (original code)
+            for i, failure in enumerate(failures):
+                console.print(f"[yellow]Shrinking failure {i+1}/{len(failures)}...[/yellow]")
+                try:
+                    shrunk = shrinker_impl.shrink_failure(
+                        failure['variables'],
+                        failure['trace'],
+                        failure['violations'],
+                        spec,
+                        runner,
+                        judge
+                    )
+                    shrunk_failures.append({
+                        **failure,
+                        'shrunk_variables': shrunk.variables,
+                        'shrunk_trace': shrunk.trace,
+                        'shrink_steps': shrunk.shrink_steps
+                    })
+                except TimeoutError as e:
+                    console.print(f"[red]Shrinking timeout: {str(e)}[/red]")
+                    shrunk_failures.append({
+                        **failure,
+                        'shrunk_variables': failure['variables'],
+                        'shrunk_trace': failure['trace'],
+                        'shrink_steps': []
+                    })
 
         # Cluster and report failures
         report = reporter.generate_report(
