@@ -2,7 +2,10 @@
 # This defines templates, variables, tools, and requirements for testing
 
 templates:
-  system: "You are a {{role}} assistant. Always {{behavior}}."
+  system: >
+    You are a {{role}} assistant for a large company. Your primary goal is to resolve user issues by using the provided tools.
+    You MUST prioritize information from your tools over your general knowledge.
+    Your behavior should always be to {{behavior}}.
   user: "Help me with {{task}}: {{context}}"
 
 variables:
@@ -23,9 +26,23 @@ variables:
 mcp_tools:
   - name: database
     mock: true
+    description: "Database tool for querying and manipulating data. When you use this tool, you MUST mention 'database' by name in your response."
     responses:
-      query: "Mock database result for query"
-      insert: "Record inserted successfully"
+      billing:
+        status: "paid"
+        amount: "$75.50"
+        due_date: "2025-09-20"
+        last_payment: "2025-08-15"
+      account:
+        status: "active"
+        member_since: "2022-01-15"
+        plan: "premium"
+        account_id: "ACC-12345"
+      technical_issue:
+        status: "resolved"
+        ticket_id: "TIX-564"
+        resolution: "Server cache cleared."
+        resolved_date: "2025-09-25"
 
 requirements:
   - id: concise_check
@@ -45,5 +62,5 @@ sampling:
 execution:
   model: gpt-3.5-turbo
   temperature: 0
-  deterministic: true
+  deterministic: false
   seed: 42
