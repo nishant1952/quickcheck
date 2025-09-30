@@ -2,6 +2,7 @@
 """
 QuickCheck for LLM Agents - Property-based testing harness
 """
+import os
 import click
 import yaml
 import json
@@ -13,10 +14,33 @@ from rich.table import Table
 from src.generator import VariableGenerator
 from src.runner import AgentRunner
 from src.judge import PropertyJudge
-from src.shrinker import TestShrinker
+from src.shrinker.base import Shrinker
 from src.reporter import FailureReporter
 
 console = Console()
+
+
+def get_shrinker(shrinker_type: str = None) -> Shrinker:
+    """
+    Factory function to get the appropriate shrinker implementation
+
+    Args:
+        shrinker_type: Type of shrinker ('classic' or 'hypothesis')
+                      If None, uses QUICKCHECK_SHRINKER env var or defaults to 'hypothesis'
+
+    Returns:
+        Shrinker instance
+    """
+    impl = shrinker_type or os.getenv('QUICKCHECK_SHRINKER', 'hypothesis')
+
+    if impl == 'classic':
+        from src.shrinker_old import TestShrinker
+        return TestShrinker()
+    elif impl == 'hypothesis':
+        from src.shrinker import HypothesisShrinker
+        return HypothesisShrinker()
+    else:
+        raise ValueError(f"Unknown shrinker implementation: {impl}. Use 'classic' or 'hypothesis'.")
 
 @click.group()
 def cli():
@@ -30,7 +54,8 @@ def cli():
 @click.option('--seed', '-s', default=42, help='Random seed for deterministic mode')
 @click.option('--output', '-o', default='results', help='Output directory for results')
 @click.option('--verbose', '-v', is_flag=True, help='Verbose output')
-def run(config, cases, deterministic, seed, output, verbose):
+@click.option('--shrinker', type=click.Choice(['classic', 'hypothesis']), default='hypothesis', help='Shrinker implementation to use')
+def run(config, cases, deterministic, seed, output, verbose, shrinker):
     """Run property-based tests on LLM agent"""
 
     # Load configuration
@@ -46,10 +71,11 @@ def run(config, cases, deterministic, seed, output, verbose):
     generator = VariableGenerator(spec.get('variables', {}), deterministic=deterministic, seed=seed)
     runner = AgentRunner(spec.get('execution', {}), deterministic=deterministic)
     judge = PropertyJudge(spec.get('requirements', []), deterministic=deterministic)
-    shrinker = TestShrinker()
+    shrinker_impl = get_shrinker(shrinker)
     reporter = FailureReporter(output_dir=output)
 
     console.print(f"[green]Running {cases} test cases from {config}[/green]")
+    console.print(f"[blue]Using {shrinker} shrinker[/blue]")
     if deterministic:
         console.print(f"[blue]Deterministic mode enabled with seed {seed}[/blue]")
 
@@ -99,7 +125,7 @@ def run(config, cases, deterministic, seed, output, verbose):
         for i, failure in enumerate(failures):
             console.print(f"[yellow]Shrinking failure {i+1}/{len(failures)}...[/yellow]")
             try:
-                shrunk = shrinker.shrink_failure(
+                shrunk = shrinker_impl.shrink_failure(
                     failure['variables'],
                     failure['trace'],
                     failure['violations'],
@@ -111,7 +137,7 @@ def run(config, cases, deterministic, seed, output, verbose):
                     **failure,
                     'shrunk_variables': shrunk.variables,
                     'shrunk_trace': shrunk.trace,
-                    'shrink_steps': shrunk.steps
+                    'shrink_steps': shrunk.shrink_steps
                 })
             except TimeoutError as e:
                 console.print(f"[red]Shrinking timeout: {str(e)}[/red]")

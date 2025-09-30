@@ -12,20 +12,31 @@ try:
 except ImportError:
     OPENAI_AVAILABLE = False
 
+try:
+    from hypothesis import strategies as st
+    from .shrinker.strategies import create_test_case_strategy
+    HYPOTHESIS_AVAILABLE = True
+except ImportError:
+    HYPOTHESIS_AVAILABLE = False
+
 
 class VariableGenerator:
     """Generates test case variables from specifications"""
 
-    def __init__(self, variable_spec: Dict[str, Any], deterministic: bool = False, seed: int = 42):
+    def __init__(self, variable_spec: Dict[str, Any], deterministic: bool = False, seed: int = 42, use_hypothesis: bool = False):
         self.variable_spec = variable_spec
         self.deterministic = deterministic
         self.seed = seed
+        self.use_hypothesis = use_hypothesis and HYPOTHESIS_AVAILABLE
 
         if deterministic:
             random.seed(seed)
 
     def generate_cases(self, count: int) -> List[Dict[str, Any]]:
         """Generate test cases based on variable specifications"""
+        if self.use_hypothesis:
+            return self._generate_cases_with_hypothesis(count)
+
         cases = []
 
         for i in range(count):
@@ -171,3 +182,22 @@ class VariableGenerator:
                     case[var_name] = self._generate_value(var_spec, case)
 
         return case
+
+    def _generate_cases_with_hypothesis(self, count: int) -> List[Dict[str, Any]]:
+        """Generate test cases using Hypothesis strategies"""
+        if not HYPOTHESIS_AVAILABLE:
+            # Fallback to regular generation
+            return [self._generate_single_case() for _ in range(count)]
+
+        # Create the strategy for this spec
+        spec = {'variables': self.variable_spec}
+        strategy = create_test_case_strategy(spec)
+
+        cases = []
+        # Generate examples using Hypothesis
+        for i in range(count):
+            # Use Hypothesis to generate an example
+            example = strategy.example()
+            cases.append(example)
+
+        return cases

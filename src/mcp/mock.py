@@ -54,15 +54,36 @@ class MockMCPServer:
 
         # Try to find a matching response based on arguments
         action = arguments.get('action', 'default')
+        query = arguments.get('query', '')
+
+        # First try to match by action
         if action in responses:
             content = responses[action]
+        # Then try to match by query content (for task-specific responses)
+        elif query:
+            # Look for task keywords in the query
+            query_lower = query.lower()
+            if 'billing' in query_lower and 'billing' in responses:
+                content = responses['billing']
+            elif 'account' in query_lower and 'account' in responses:
+                content = responses['account']
+            elif 'technical' in query_lower and 'technical_issue' in responses:
+                content = responses['technical_issue']
+            else:
+                content = responses.get('query', responses.get('default', f'Mock response from {tool_name}'))
         else:
             content = responses.get('default', f'Mock response from {tool_name}')
 
         # Add deterministic variation based on arguments
         if self.deterministic:
             arg_hash = self._hash_arguments(arguments)
-            content = f"{content} (id: {arg_hash[:8]})"
+            if isinstance(content, dict):
+                # For structured data, add the hash as an ID field
+                content = content.copy()
+                content['response_id'] = arg_hash[:8]
+            else:
+                # For string content, append the hash
+                content = f"{content} (id: {arg_hash[:8]})"
 
         return {
             'success': True,

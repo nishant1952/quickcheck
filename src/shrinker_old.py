@@ -9,28 +9,13 @@ from typing import Dict, Any, List, Optional
 from rich.console import Console
 from .runner import AgentRunner, AgentTrace
 from .judge import PropertyJudge, PropertyViolation
+from .shrinker.base import Shrinker, ShrinkResult
 
 console = Console()
 
 
-class ShrinkResult:
-    """Result of a shrinking operation"""
-
-    def __init__(self, variables: Dict[str, Any], trace: AgentTrace, steps: List[Dict[str, Any]]):
-        self.variables = variables
-        self.trace = trace
-        self.steps = steps
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            'variables': self.variables,
-            'trace': self.trace.to_dict(),
-            'steps': self.steps
-        }
-
-
-class TestShrinker:
-    """Shrinks failing test cases to minimal reproducers"""
+class TestShrinker(Shrinker):
+    """Classic shrinker that shrinks failing test cases to minimal reproducers"""
 
     def __init__(self, max_iterations: int = 10, timeout_seconds: int = 30):
         self.max_iterations = max_iterations
@@ -139,7 +124,13 @@ class TestShrinker:
             console.print(f"[blue]Shrinking completed in {total_time:.3f}s (final trace: {final_trace_time:.3f}s)[/blue]")
             console.print(f"[blue]Total iterations: {iteration}, successful shrinks: {len(shrink_steps)}[/blue]")
 
-            return ShrinkResult(current_variables, final_trace, shrink_steps)
+            return ShrinkResult(
+                variables=current_variables,
+                trace=final_trace,
+                steps=shrink_steps,
+                shrink_time=total_time,
+                original_variables=original_variables
+            )
 
         finally:
             # Clean up the alarm
