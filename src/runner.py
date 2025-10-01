@@ -118,7 +118,22 @@ class AgentRunner:
 
     def run_agent(self, templates: Dict[str, str], variables: Dict[str, Any],
                   mcp_tools: List[Dict[str, Any]]) -> AgentTrace:
-        """Run an agent with given templates, variables, and tools"""
+        """
+        Execute an LLM agent with rendered prompts and MCP tools, capturing full trace.
+
+        This is the main entry point for agent execution. It renders templates with variables,
+        invokes the LLM (real or deterministic), handles tool calls, and captures all
+        interactions in an AgentTrace object.
+
+        Args:
+            templates: Dict with 'system' and 'user' prompt templates
+            variables: Variable assignments to render into templates
+            mcp_tools: List of MCP tool configurations
+
+        Returns:
+            AgentTrace: Complete trace of the agent's execution including messages,
+                       tool calls, timing, and metadata
+        """
         trace = AgentTrace()
         start_time = time.time()
 

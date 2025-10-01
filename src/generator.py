@@ -11,7 +11,7 @@ from .llm import get_llm_adapter, LLMAdapter
 
 try:
     from hypothesis import strategies as st
-    from .shrinker.strategies import create_test_case_strategy
+    from .shrinker.hypothesis_impl import create_test_case_strategy
     HYPOTHESIS_AVAILABLE = True
 except ImportError:
     HYPOTHESIS_AVAILABLE = False
@@ -28,6 +28,16 @@ class VariableGenerator:
         use_hypothesis: bool = False,
         llm_adapter: Optional[LLMAdapter] = None
     ):
+        """
+        Initialize the variable generator.
+
+        Args:
+            variable_spec: Dictionary mapping variable names to their specifications
+            deterministic: Whether to use deterministic generation (stubs instead of LLM)
+            seed: Random seed for reproducible generation
+            use_hypothesis: Whether to use Hypothesis library for generation
+            llm_adapter: Optional LLM adapter instance (creates one if not provided)
+        """
         self.variable_spec = variable_spec
         self.deterministic = deterministic
         self.seed = seed

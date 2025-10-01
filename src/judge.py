@@ -320,7 +320,19 @@ class PropertyJudge:
         )
 
     def check_properties(self, variables: Dict[str, Any], trace: AgentTrace) -> List[PropertyViolation]:
-        """Check all properties against a trace"""
+        """
+        Evaluate all requirements against an agent execution trace.
+
+        Routes each requirement to the appropriate checker (protocol or domain) and
+        collects all violations found.
+
+        Args:
+            variables: Variable assignments used in this test case
+            trace: Complete AgentTrace from execution
+
+        Returns:
+            List[PropertyViolation]: All violations found, empty list if all properties pass
+        """
         violations = []
 
         for requirement in self.requirements:

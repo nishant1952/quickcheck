@@ -64,7 +64,30 @@ class FailureReporter:
     def generate_report(self, spec: Dict[str, Any], total_cases: int, passes: int,
                        failures: List[Dict[str, Any]], deterministic: bool = True,
                        seed: Optional[int] = None, all_variables: List[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """Generate comprehensive failure report"""
+        """
+        Generate comprehensive test report with clustering and coverage analysis.
+
+        Creates multiple output files (YAML summary, JSON detailed, traces, reproducers, coverage)
+        and clusters similar failures together for easier analysis.
+
+        Args:
+            spec: Full test specification
+            total_cases: Total number of test cases run
+            passes: Number of passing test cases
+            failures: List of failure dicts with shrunk results
+            deterministic: Whether this was a deterministic run
+            seed: Random seed used (if deterministic)
+            all_variables: List of all test case variables for coverage calculation
+
+        Returns:
+            Dict containing:
+                - metadata: Run information
+                - summary: Pass/fail statistics
+                - failure_clusters: Grouped failures by property
+                - coverage: Variable and property coverage stats
+                - raw_failures: Complete failure data
+                - output_files: Paths to generated report files
+        """
 
         timestamp = datetime.now().isoformat()
         run_id = self._generate_run_id(spec, deterministic, seed)
