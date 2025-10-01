@@ -1,13 +1,25 @@
 """
-QuickCheck Hypothesis-based Shrinker Package
+QuickCheck Shrinker Package
 
-This package provides property-based test case shrinking using the Hypothesis library.
-It replaces the custom shrinking implementation with Hypothesis's battle-tested
-shrinking algorithms.
+Provides two shrinker implementations for test case minimization:
+- ClassicShrinker: Greedy, strategy-based shrinking with explicit control
+- HypothesisShrinker: Sophisticated shrinking using Hypothesis library
+
+Both implement the abstract Shrinker base class for pluggability.
 """
 
-from .core import HypothesisShrinker
-from .strategies import VariableStrategies, create_test_case_strategy
 from .base import Shrinker, ShrinkResult
+from .classic import ClassicShrinker
+from .hypothesis_impl import HypothesisShrinker, VariableStrategies, create_test_case_strategy
 
-__all__ = ['HypothesisShrinker', 'VariableStrategies', 'create_test_case_strategy', 'Shrinker', 'ShrinkResult']
+__all__ = [
+    # Base classes
+    'Shrinker',
+    'ShrinkResult',
+    # Classic implementation
+    'ClassicShrinker',
+    # Hypothesis implementation
+    'HypothesisShrinker',
+    'VariableStrategies',
+    'create_test_case_strategy'
+]

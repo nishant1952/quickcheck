@@ -22,22 +22,28 @@ from src.reporter import FailureReporter
 console = Console()
 
 
-def get_shrinker(shrinker_type: str = None) -> Shrinker:
+def get_shrinker(shrinker_type=None):
     """
-    Factory function to get the appropriate shrinker implementation
+    Factory function to get the appropriate shrinker implementation.
+
+    Selects between Classic (greedy, strategy-based) or Hypothesis (automated, sophisticated)
+    shrinking algorithms based on configuration.
 
     Args:
         shrinker_type: Type of shrinker ('classic' or 'hypothesis')
                       If None, uses QUICKCHECK_SHRINKER env var or defaults to 'hypothesis'
 
     Returns:
-        Shrinker instance
+        Shrinker: Instance of either TestShrinker (classic) or HypothesisShrinker
+
+    Raises:
+        ValueError: If unknown shrinker type is specified
     """
     impl = shrinker_type or os.getenv('QUICKCHECK_SHRINKER', 'hypothesis')
 
     if impl == 'classic':
-        from src.shrinker_old import TestShrinker
-        return TestShrinker()
+        from src.shrinker import ClassicShrinker
+        return ClassicShrinker()
     elif impl == 'hypothesis':
         from src.shrinker import HypothesisShrinker
         return HypothesisShrinker()
@@ -53,8 +59,24 @@ def run_and_judge_one_case(
     judge: PropertyJudge
 ) -> Dict[str, Any]:
     """
-    Wrapper for running and judging a single test case
-    Wraps the loop body from lines 99-107 for parallel execution
+    Execute and evaluate a single test case (used for parallel execution).
+
+    Runs the agent with given variables, captures the trace, and checks for property
+    violations. This function is designed to be thread-safe for parallel execution.
+
+    Args:
+        case_id: Unique identifier for this test case
+        variables: Variable assignments for this test case
+        spec: Full test specification including templates and MCP tools
+        runner: AgentRunner instance for executing the agent
+        judge: PropertyJudge instance for checking properties
+
+    Returns:
+        Dict containing:
+            - status: 'pass' or 'fail'
+            - case_id: Test case identifier
+            - variables: Variable assignments used
+            - failure: Failure details (if status='fail') including trace and violations
     """
     # Run agent (existing runner.run_agent handles single case)
     trace = runner.run_agent(
@@ -92,8 +114,24 @@ def shrink_one_failure(
     shrinker: Shrinker
 ) -> Dict[str, Any]:
     """
-    Wrapper for shrinking a single failure
-    Wraps the loop body from lines 128-135 for parallel execution
+    Minimize a single failing test case to simplest reproducer (parallel-safe).
+
+    Takes a failure and attempts to reduce it to the minimal variable assignment
+    that still reproduces the same violations. Handles timeouts and errors gracefully.
+
+    Args:
+        failure: Failure dict containing variables, trace, and violations
+        spec: Full test specification
+        runner: AgentRunner for re-executing shrunk candidates
+        judge: PropertyJudge for checking if violations still occur
+        shrinker: Shrinker implementation (Classic or Hypothesis)
+
+    Returns:
+        Dict containing original failure plus:
+            - shrunk_variables: Minimal variable assignment
+            - shrunk_trace: Trace from minimal case
+            - shrink_steps: List of shrinking steps taken
+            - shrink_error: Error message if shrinking failed (optional)
     """
     try:
         # Existing shrinker.shrink_failure handles single failure
@@ -109,7 +147,7 @@ def shrink_one_failure(
             **failure,
             'shrunk_variables': shrunk.variables,
             'shrunk_trace': shrunk.trace,
-            'shrink_steps': shrunk.shrink_steps
+            'shrink_steps': shrunk.steps  # Use detailed steps list instead of count
         }
     except TimeoutError as e:
         return {
@@ -294,7 +332,7 @@ def run(config, cases, deterministic, seed, output, verbose, shrinker, parallel)
                         **failure,
                         'shrunk_variables': shrunk.variables,
                         'shrunk_trace': shrunk.trace,
-                        'shrink_steps': shrunk.shrink_steps
+                        'shrink_steps': shrunk.steps  # Use detailed steps list instead of count
                     })
                 except TimeoutError as e:
                     console.print(f"[red]Shrinking timeout: {str(e)}[/red]")

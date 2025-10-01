@@ -1,20 +1,23 @@
 """
-Test case shrinker that finds minimal failing examples
-Implements systematic shrinking strategies for different variable types
+Classic Test Case Shrinker
+
+Finds minimal failing examples using systematic shrinking strategies.
+Implements greedy, strategy-based shrinking with explicit control over
+reduction methods.
 """
 import copy
 import time
 import signal
 from typing import Dict, Any, List, Optional
 from rich.console import Console
-from .runner import AgentRunner, AgentTrace
-from .judge import PropertyJudge, PropertyViolation
-from .shrinker.base import Shrinker, ShrinkResult
+from ..runner import AgentRunner, AgentTrace
+from ..judge import PropertyJudge, PropertyViolation
+from .base import Shrinker, ShrinkResult
 
 console = Console()
 
 
-class TestShrinker(Shrinker):
+class ClassicShrinker(Shrinker):
     """Classic shrinker that shrinks failing test cases to minimal reproducers"""
 
     def __init__(self, max_iterations: int = 10, timeout_seconds: int = 30):

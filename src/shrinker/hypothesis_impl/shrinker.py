@@ -14,9 +14,9 @@ from hypothesis.errors import NoSuchExample
 from rich.console import Console
 
 from .strategies import create_test_case_strategy
-from .base import Shrinker, ShrinkResult
-from ..runner import AgentRunner, AgentTrace
-from ..judge import PropertyJudge, PropertyViolation
+from ..base import Shrinker, ShrinkResult
+from ...runner import AgentRunner, AgentTrace
+from ...judge import PropertyJudge, PropertyViolation
 
 console = Console()
 
@@ -58,6 +58,7 @@ class HypothesisShrinker(Shrinker):
             'successes': 0,
             'start_time': 0
         }
+        self._shrink_history = []  # Track detailed shrinking steps
 
     def shrink_failure(
         self,
@@ -95,6 +96,7 @@ class HypothesisShrinker(Shrinker):
             'successes': 0,
             'start_time': start_time
         }
+        self._shrink_history = []  # Reset history for this shrinking operation
 
         # Create the strategy for generating variables
         strategy = create_test_case_strategy(spec)
@@ -126,7 +128,7 @@ class HypothesisShrinker(Shrinker):
             return ShrinkResult(
                 variables=minimal_variables,
                 trace=final_trace,
-                steps=self._shrink_stats['attempts'],
+                steps=self._shrink_history,  # Return detailed history instead of count
                 shrink_time=shrink_time,
                 original_variables=original_variables
             )
@@ -138,7 +140,7 @@ class HypothesisShrinker(Shrinker):
             return ShrinkResult(
                 variables=original_variables,
                 trace=original_trace,
-                steps=self._shrink_stats['attempts'],
+                steps=self._shrink_history,  # Return history even if no example found
                 shrink_time=shrink_time,
                 original_variables=original_variables
             )
@@ -150,7 +152,7 @@ class HypothesisShrinker(Shrinker):
             return ShrinkResult(
                 variables=original_variables,
                 trace=original_trace,
-                steps=self._shrink_stats['attempts'],
+                steps=self._shrink_history,  # Return partial history on timeout
                 shrink_time=shrink_time,
                 original_variables=original_variables
             )
@@ -219,6 +221,19 @@ class HypothesisShrinker(Shrinker):
                 # Check if we have the target violations
                 if self._target_violations & violation_ids:
                     self._shrink_stats['successes'] += 1
+
+                    # Record this successful shrink step with details
+                    self._shrink_history.append({
+                        'step': self._shrink_stats['successes'],
+                        'variables': copy.deepcopy(variables),
+                        'violations': [
+                            {'property_id': v.property_id, 'description': v.description}
+                            for v in violations
+                        ],
+                        'total_attempts_so_far': self._shrink_stats['attempts'],
+                        'elapsed_time': round(time.time() - self._shrink_stats['start_time'], 3)
+                    })
+
                     minimal_found = copy.deepcopy(variables)
 
                     # Progress indicator - less frequent
