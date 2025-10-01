@@ -121,8 +121,9 @@ class MCPAdapter:
             self.mode = 'mock'
         else:
             # In a real implementation, this would connect to actual MCP servers
+            # For now, we always use MockMCPServer (real MCP integration not yet implemented)
             self.server = MockMCPServer(mcp_configs, deterministic, seed)
-            self.mode = 'real'
+            self.mode = 'mock'  # Changed from 'real' to 'mock' since we're using MockMCPServer
 
     def call_tool(self, tool_name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Call a tool through the MCP interface"""
