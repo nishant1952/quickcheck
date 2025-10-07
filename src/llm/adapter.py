@@ -254,6 +254,10 @@ class StubLLMAdapter(LLMAdapter):
         self.seed = seed
         self.call_count = 0
 
+    def reset_call_count(self):
+        """Reset call count to 0 for deterministic test case execution"""
+        self.call_count = 0
+
     def generate(
         self,
         prompt: str,

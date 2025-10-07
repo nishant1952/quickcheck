@@ -24,7 +24,8 @@ class ShrinkResult:
         trace: AgentTrace,
         steps = None,  # Can be List[Dict] or int
         shrink_time: float = 0.0,
-        original_variables: Dict[str, Any] = None
+        original_variables: Dict[str, Any] = None,
+        minimality_proof: Dict[str, Any] = None
     ):
         """
         Initialize shrink result
@@ -35,11 +36,13 @@ class ShrinkResult:
             steps: Shrinking steps - either List[Dict[str, Any]] (classic) or int (hypothesis)
             shrink_time: Total time spent shrinking
             original_variables: Original failing variables (for comparison)
+            minimality_proof: Proof that this is minimal (passing neighbors evidence)
         """
         self.variables = variables
         self.trace = trace
         self.original_variables = original_variables
         self.shrink_time = shrink_time
+        self.minimality_proof = minimality_proof or {}
 
         # Handle both step formats
         if isinstance(steps, int):
@@ -70,6 +73,10 @@ class ShrinkResult:
         if self.original_variables:
             result['original_variables'] = self.original_variables
             result['shrink_metadata']['reduction_summary'] = self._calculate_reduction()
+
+        # Include minimality proof if available
+        if self.minimality_proof:
+            result['minimality_proof'] = self.minimality_proof
 
         return result
 
