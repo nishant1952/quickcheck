@@ -4,6 +4,7 @@ Handles enum sampling, LLM generation, and deterministic stubs
 """
 import random
 import itertools
+import hashlib
 from typing import Dict, List, Any, Union, Optional
 from jinja2 import Template
 
@@ -63,14 +64,16 @@ class VariableGenerator:
             if self.deterministic:
                 random.seed(self.seed + i)
 
-            case = self._generate_single_case()
+            case = self._generate_single_case(case_index=i)
             cases.append(case)
 
         return cases
 
-    def _generate_single_case(self) -> Dict[str, Any]:
+    def _generate_single_case(self, case_index: int = 0) -> Dict[str, Any]:
         """Generate a single test case with all variables"""
         case = {}
+        # Store case index for deterministic stub generation
+        self._current_case_index = case_index
 
         # First pass: generate enum variables
         for var_name, var_spec in self.variable_spec.items():
@@ -116,8 +119,12 @@ class VariableGenerator:
             template = Template(template_str)
             rendered = template.render(**context)
 
-            # Add some deterministic variation based on context
-            hash_val = hash(str(sorted(context.items()))) % 1000
+            # Add deterministic variation based on seed, context, AND case index
+            # Use hashlib for determinism across processes (Python's hash() is randomized)
+            # Include case_index to ensure each test case gets unique hash even with same context
+            case_index = getattr(self, '_current_case_index', 0)
+            content = f"{str(sorted(context.items()))}_{self.seed}_{case_index}"
+            hash_val = int(hashlib.md5(content.encode()).hexdigest()[:8], 16) % 1000
             return f"{rendered}_{hash_val}"
         except Exception:
             return 'stub_value'

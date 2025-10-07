@@ -263,8 +263,11 @@ class FailureReporter:
             'failure_clusters': report['failure_clusters']
         }
 
+        # Serialize objects to dicts before YAML dump
+        serializable_summary = self._make_serializable(summary_data)
+
         with open(summary_file, 'w') as f:
-            yaml.dump(summary_data, f, default_flow_style=False, indent=2)
+            yaml.dump(serializable_summary, f, default_flow_style=False, indent=2)
         output_files['summary'] = str(summary_file)
 
         # Detailed report (JSON) - serialize objects properly
@@ -292,6 +295,23 @@ class FailureReporter:
                     'violation': cluster['description'],
                     'evidence': cluster['minimal_example']
                 }
+
+                # Include minimality proof if available
+                minimality_proof = failure.get('minimality_proof', {})
+                if minimality_proof:
+                    passing_neighbors = minimality_proof.get('passing_neighbors', [])
+                    if passing_neighbors:
+                        repro['minimality_proof'] = {
+                            'is_minimal': True,
+                            'reason': f'Changing any of {len(passing_neighbors)} tested variables makes the test pass',
+                            'passing_neighbors': passing_neighbors
+                        }
+                    else:
+                        repro['minimality_proof'] = {
+                            'is_minimal': False,
+                            'reason': 'No passing neighbors found (may already be at simplest form or all neighbors still fail)'
+                        }
+
                 reproducers.append(repro)
 
         with open(repro_file, 'w') as f:

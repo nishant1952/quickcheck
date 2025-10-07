@@ -4,6 +4,7 @@ Agent runner that executes LLM agents with MCP tools and captures traces
 import os
 import time
 import json
+import hashlib
 from typing import Dict, Any, List, Optional
 from jinja2 import Template
 from pathlib import Path
@@ -137,6 +138,10 @@ class AgentRunner:
         trace = AgentTrace()
         start_time = time.time()
 
+        # Reset LLM call count for deterministic execution (each test case starts fresh)
+        if self.deterministic and hasattr(self.llm_adapter, 'reset_call_count'):
+            self.llm_adapter.reset_call_count()
+
         try:
             # Initialize MCP adapter
             mcp_adapter = MCPAdapter(mcp_tools, self.deterministic, self.seed)
@@ -235,7 +240,8 @@ class AgentRunner:
         """Run in deterministic mode with stubbed responses"""
 
         # Create a deterministic response based on inputs
-        prompt_hash = hash(f"{system_prompt}_{user_prompt}_{self.seed}") % 1000
+        content = f"{system_prompt}_{user_prompt}_{self.seed}"
+        prompt_hash = int(hashlib.md5(content.encode()).hexdigest()[:8], 16) % 1000
 
         # Determine if LLM would decide to use tools based on context
         should_use_tool = ('database' in user_prompt.lower() or

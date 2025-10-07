@@ -147,7 +147,8 @@ def shrink_one_failure(
             **failure,
             'shrunk_variables': shrunk.variables,
             'shrunk_trace': shrunk.trace,
-            'shrink_steps': shrunk.steps  # Use detailed steps list instead of count
+            'shrink_steps': shrunk.steps,  # Use detailed steps list instead of count
+            'minimality_proof': shrunk.minimality_proof  # Add minimality proof
         }
     except TimeoutError as e:
         return {
@@ -332,7 +333,8 @@ def run(config, cases, deterministic, seed, output, verbose, shrinker, parallel)
                         **failure,
                         'shrunk_variables': shrunk.variables,
                         'shrunk_trace': shrunk.trace,
-                        'shrink_steps': shrunk.steps  # Use detailed steps list instead of count
+                        'shrink_steps': shrunk.steps,  # Use detailed steps list instead of count
+                        'minimality_proof': shrunk.minimality_proof  # Add minimality proof
                     })
                 except TimeoutError as e:
                     console.print(f"[red]Shrinking timeout: {str(e)}[/red]")
