@@ -9,8 +9,8 @@ from typing import Dict, Any, List, Optional
 from jinja2 import Template
 from pathlib import Path
 
-from .llm import get_llm_adapter, LLMAdapter
-from .mcp.mock import MCPAdapter
+from ..llm import get_llm_adapter, LLMAdapter
+from ..mcp.mock import MCPAdapter
 
 # Load environment variables from .env file
 def load_env_file():

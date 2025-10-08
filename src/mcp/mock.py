@@ -44,13 +44,40 @@ class MockMCPServer:
 
         # Special handling for order_lookup tool
         if tool_name == 'order_lookup':
+            # Try to extract order_id from different argument formats
             order_id = arguments.get('order_id')
+
+            # If not found, try to extract from query parameter
+            if order_id is None:
+                query = arguments.get('query', '')
+                # Try to extract number from query string
+                import re
+                match = re.search(r'\b(\d{1,4})\b', str(query))
+                if match:
+                    order_id = int(match.group(1))
+
+            # If still not found, try action parameter
+            if order_id is None:
+                action = arguments.get('action', '')
+                match = re.search(r'\b(\d{1,4})\b', str(action))
+                if match:
+                    order_id = int(match.group(1))
+
             if order_id is None:
                 return {
                     'success': False,
-                    'error': 'order_id is required',
+                    'error': 'order_id is required (provide as order_id parameter or in query/action text)',
                     'content': None
                 }
+
+            # Validate order_id range
+            if not isinstance(order_id, int) or order_id < 1 or order_id > 1000:
+                return {
+                    'success': False,
+                    'error': f'order_id must be an integer between 1 and 1000, got: {order_id}',
+                    'content': None
+                }
+
             return self._generate_order_response(order_id)
 
         # Try to find a matching response based on arguments

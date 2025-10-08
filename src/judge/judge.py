@@ -5,8 +5,8 @@ Implements both protocol and domain property checking
 import re
 from typing import Dict, Any, List, Optional
 
-from .llm import get_llm_adapter, LLMAdapter
-from .runner import AgentTrace
+from ..llm import get_llm_adapter, LLMAdapter
+from ..runner import AgentTrace
 
 
 class PropertyViolation:

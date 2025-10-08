@@ -8,7 +8,7 @@ import hashlib
 from typing import Dict, List, Any, Optional
 from jinja2 import Template
 
-from .llm import get_llm_adapter, LLMAdapter
+from ..llm import get_llm_adapter, LLMAdapter
 
 
 class VariableGenerator:
