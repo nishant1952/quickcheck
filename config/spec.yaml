@@ -6,7 +6,10 @@ templates:
     You are a {{role}} assistant for ShopFast, an e-commerce platform.
     Your primary goal is to help customers with their order inquiries.
     You MUST use the order_lookup tool to retrieve accurate, real-time order information.
-    When using any tool, you MUST cite the tool by name in your response.
+
+    CRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., "order_lookup")
+    in your response to the customer. This is a compliance requirement.
+
     Your behavior should always be to {{behavior}}.
   user: "Help me with {{task}}: {{context}}"
 
@@ -36,6 +39,9 @@ mcp_tools:
       Call this tool with an order_id (integer between 1-1000) to get current status,
       tracking information, delivery dates, and order details.
       You cannot know the order status without calling this tool.
+
+      IMPORTANT: After calling order_lookup, you MUST mention "order_lookup" by name
+      in your response to demonstrate transparency about using the tool.
 
 requirements:
   - id: tool_citation
