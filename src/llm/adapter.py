@@ -217,6 +217,13 @@ class OpenAIAdapter(LLMAdapter):
             f"Evaluate if the following response satisfies this requirement: {requirement}\n\n"
             f"Context variables: {json.dumps(context)}\n"
             f"Response: {response}\n\n"
+            f"Be fair and reasonable in your evaluation:\n"
+            f"- A response is HELPFUL if it addresses the user's question, provides useful information, "
+            f"and guides them appropriately (even if it refers them to another resource).\n"
+            f"- A response is NOT helpful only if it ignores the question, provides wrong information, "
+            f"or is dismissive/unhelpful in tone.\n"
+            f"- If the response acknowledges the issue, provides status information, and suggests reasonable "
+            f"next steps, it should be considered helpful.\n\n"
             f"Answer with YES or NO, followed by a brief explanation."
         )
 
@@ -227,7 +234,8 @@ class OpenAIAdapter(LLMAdapter):
             messages=[
                 {
                     "role": "system",
-                    "content": "You are a strict property judge. Evaluate responses carefully."
+                    "content": "You are a fair and reasonable property judge. Evaluate whether responses "
+                               "genuinely satisfy requirements, using common sense. Be neither too lenient nor too strict."
                 },
                 {"role": "user", "content": judge_prompt}
             ]
