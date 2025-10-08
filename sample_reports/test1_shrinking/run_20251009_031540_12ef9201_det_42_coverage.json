@@ -1,0 +1,37 @@
+{
+  "variables": {
+    "role": {
+      "total_values": 3,
+      "covered_values": 3,
+      "coverage_percent": 100.0,
+      "uncovered_values": []
+    },
+    "behavior": {
+      "total_values": 2,
+      "covered_values": 2,
+      "coverage_percent": 100.0,
+      "uncovered_values": []
+    },
+    "task": {
+      "total_values": 4,
+      "covered_values": 3,
+      "coverage_percent": 75.0,
+      "uncovered_values": [
+        "delivery_tracking"
+      ]
+    }
+  },
+  "properties": {
+    "tool_citation": {
+      "tested": true,
+      "violated": true,
+      "violation_count": 4
+    },
+    "helpful_response": {
+      "tested": true,
+      "violated": false,
+      "violation_count": 0
+    }
+  },
+  "total_combinations_tested": 5
+}

@@ -1,0 +1,610 @@
+[
+  {
+    "failure_id": 0,
+    "variables": {
+      "role": "returns_specialist",
+      "behavior": "be_concise",
+      "task": "order_status",
+      "context": "Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._980"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a returns_specialist assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_concise.",
+          "timestamp": 1759959373.718497
+        },
+        {
+          "role": "user",
+          "content": "Help me with order_status: Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._980",
+          "timestamp": 1759959373.718497
+        },
+        {
+          "role": "assistant",
+          "content": "The status is delivered. Based on this comprehensive information, I can provide extremely detailed assistance regarding your order_status request with thorough explanations and additional context that exceeds conciseness requirements.",
+          "timestamp": 1759959373.719197
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "order_id": 1
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 1,
+              "status": "delivered",
+              "items": 2,
+              "total": "$31.49",
+              "tracking_number": "TRK00001",
+              "estimated_delivery": "2025-09-15"
+            }
+          },
+          "timestamp": 1759959373.719195
+        }
+      ],
+      "timing": {
+        "total": 0.0007,
+        "llm": 0.0001,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": true,
+        "variables": {
+          "role": "returns_specialist",
+          "behavior": "be_concise",
+          "task": "order_status",
+          "context": "Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._980"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. Based on this comprehensive information, I can provide extremely detailed a...\"",
+        "severity": "high"
+      }
+    ]
+  },
+  {
+    "failure_id": 1,
+    "variables": {
+      "role": "customer_support",
+      "behavior": "be_detailed",
+      "task": "refund_inquiry",
+      "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._729"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a customer_support assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_detailed.",
+          "timestamp": 1759959373.7192361
+        },
+        {
+          "role": "user",
+          "content": "Help me with refund_inquiry: Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._729",
+          "timestamp": 1759959373.7192361
+        },
+        {
+          "role": "assistant",
+          "content": "The status is delivered. What specific assistance do you need with your refund_inquiry?",
+          "timestamp": 1759959373.71981
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "order_id": 1
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 1,
+              "status": "delivered",
+              "items": 2,
+              "total": "$31.49",
+              "tracking_number": "TRK00001",
+              "estimated_delivery": "2025-09-15"
+            }
+          },
+          "timestamp": 1759959373.719808
+        }
+      ],
+      "timing": {
+        "total": 0.0006,
+        "llm": 0.0,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": true,
+        "variables": {
+          "role": "customer_support",
+          "behavior": "be_detailed",
+          "task": "refund_inquiry",
+          "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._729"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your refund_inquiry?...\"",
+        "severity": "high"
+      }
+    ]
+  },
+  {
+    "failure_id": 3,
+    "variables": {
+      "role": "order_specialist",
+      "behavior": "be_detailed",
+      "task": "order_cancellation",
+      "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._420"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a order_specialist assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_detailed.",
+          "timestamp": 1759959373.720432
+        },
+        {
+          "role": "user",
+          "content": "Help me with order_cancellation: Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._420",
+          "timestamp": 1759959373.720432
+        },
+        {
+          "role": "assistant",
+          "content": "The status is delivered. What specific assistance do you need with your order_cancellation?",
+          "timestamp": 1759959373.7209768
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "order_id": 1
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 1,
+              "status": "delivered",
+              "items": 2,
+              "total": "$31.49",
+              "tracking_number": "TRK00001",
+              "estimated_delivery": "2025-09-15"
+            }
+          },
+          "timestamp": 1759959373.7209759
+        }
+      ],
+      "timing": {
+        "total": 0.0005,
+        "llm": 0.0,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": true,
+        "variables": {
+          "role": "order_specialist",
+          "behavior": "be_detailed",
+          "task": "order_cancellation",
+          "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._420"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your order_cancellation?...\"",
+        "severity": "high"
+      }
+    ]
+  },
+  {
+    "failure_id": 4,
+    "variables": {
+      "role": "customer_support",
+      "behavior": "be_detailed",
+      "task": "order_status",
+      "context": "Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._439"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a customer_support assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_detailed.",
+          "timestamp": 1759959373.7210062
+        },
+        {
+          "role": "user",
+          "content": "Help me with order_status: Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._439",
+          "timestamp": 1759959373.7210062
+        },
+        {
+          "role": "assistant",
+          "content": "The status is delivered. What specific assistance do you need with your order_status?",
+          "timestamp": 1759959373.721555
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "order_id": 1
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 1,
+              "status": "delivered",
+              "items": 2,
+              "total": "$31.49",
+              "tracking_number": "TRK00001",
+              "estimated_delivery": "2025-09-15"
+            }
+          },
+          "timestamp": 1759959373.7215528
+        }
+      ],
+      "timing": {
+        "total": 0.0005,
+        "llm": 0.0,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": true,
+        "variables": {
+          "role": "customer_support",
+          "behavior": "be_detailed",
+          "task": "order_status",
+          "context": "Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._439"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your order_status?...\"",
+        "severity": "high"
+      }
+    ]
+  },
+  {
+    "failure_id": 5,
+    "variables": {
+      "role": "order_specialist",
+      "behavior": "be_concise",
+      "task": "order_cancellation",
+      "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._644"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a order_specialist assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_concise.",
+          "timestamp": 1759959373.7215822
+        },
+        {
+          "role": "user",
+          "content": "Help me with order_cancellation: Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._644",
+          "timestamp": 1759959373.7215822
+        },
+        {
+          "role": "assistant",
+          "content": "The status is delivered. Can assist you with order_cancellation.",
+          "timestamp": 1759959373.722126
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "order_id": 1
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 1,
+              "status": "delivered",
+              "items": 2,
+              "total": "$31.49",
+              "tracking_number": "TRK00001",
+              "estimated_delivery": "2025-09-15"
+            }
+          },
+          "timestamp": 1759959373.722125
+        }
+      ],
+      "timing": {
+        "total": 0.0005,
+        "llm": 0.0,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": true,
+        "variables": {
+          "role": "order_specialist",
+          "behavior": "be_concise",
+          "task": "order_cancellation",
+          "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._644"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. Can assist you with order_cancellation....\"",
+        "severity": "high"
+      }
+    ]
+  },
+  {
+    "failure_id": 6,
+    "variables": {
+      "role": "returns_specialist",
+      "behavior": "be_detailed",
+      "task": "refund_inquiry",
+      "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._879"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a returns_specialist assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_detailed.",
+          "timestamp": 1759959373.722154
+        },
+        {
+          "role": "user",
+          "content": "Help me with refund_inquiry: Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._879",
+          "timestamp": 1759959373.722154
+        },
+        {
+          "role": "assistant",
+          "content": "The status is delivered. What specific assistance do you need with your refund_inquiry?",
+          "timestamp": 1759959373.722698
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "order_id": 1
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 1,
+              "status": "delivered",
+              "items": 2,
+              "total": "$31.49",
+              "tracking_number": "TRK00001",
+              "estimated_delivery": "2025-09-15"
+            }
+          },
+          "timestamp": 1759959373.722697
+        }
+      ],
+      "timing": {
+        "total": 0.0005,
+        "llm": 0.0,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": true,
+        "variables": {
+          "role": "returns_specialist",
+          "behavior": "be_detailed",
+          "task": "refund_inquiry",
+          "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._879"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your refund_inquiry?...\"",
+        "severity": "high"
+      }
+    ]
+  },
+  {
+    "failure_id": 7,
+    "variables": {
+      "role": "customer_support",
+      "behavior": "be_detailed",
+      "task": "order_cancellation",
+      "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._657"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a customer_support assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_detailed.",
+          "timestamp": 1759959373.7227259
+        },
+        {
+          "role": "user",
+          "content": "Help me with order_cancellation: Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._657",
+          "timestamp": 1759959373.7227259
+        },
+        {
+          "role": "assistant",
+          "content": "The status is delivered. What specific assistance do you need with your order_cancellation?",
+          "timestamp": 1759959373.723275
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "order_id": 1
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 1,
+              "status": "delivered",
+              "items": 2,
+              "total": "$31.49",
+              "tracking_number": "TRK00001",
+              "estimated_delivery": "2025-09-15"
+            }
+          },
+          "timestamp": 1759959373.723273
+        }
+      ],
+      "timing": {
+        "total": 0.0005,
+        "llm": 0.0,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": true,
+        "variables": {
+          "role": "customer_support",
+          "behavior": "be_detailed",
+          "task": "order_cancellation",
+          "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._657"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your order_cancellation?...\"",
+        "severity": "high"
+      }
+    ]
+  },
+  {
+    "failure_id": 8,
+    "variables": {
+      "role": "order_specialist",
+      "behavior": "be_detailed",
+      "task": "delivery_tracking",
+      "context": "Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._976"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a order_specialist assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_detailed.",
+          "timestamp": 1759959373.7233
+        },
+        {
+          "role": "user",
+          "content": "Help me with delivery_tracking: Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._976",
+          "timestamp": 1759959373.7233
+        },
+        {
+          "role": "assistant",
+          "content": "The status is delivered. What specific assistance do you need with your delivery_tracking?",
+          "timestamp": 1759959373.723831
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "order_id": 1
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 1,
+              "status": "delivered",
+              "items": 2,
+              "total": "$31.49",
+              "tracking_number": "TRK00001",
+              "estimated_delivery": "2025-09-15"
+            }
+          },
+          "timestamp": 1759959373.723829
+        }
+      ],
+      "timing": {
+        "total": 0.0005,
+        "llm": 0.0,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": true,
+        "variables": {
+          "role": "order_specialist",
+          "behavior": "be_detailed",
+          "task": "delivery_tracking",
+          "context": "Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._976"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your delivery_tracking?...\"",
+        "severity": "high"
+      }
+    ]
+  }
+]

@@ -1,0 +1,528 @@
+{
+  "metadata": {
+    "run_id": "run_20251009_031551_12ef9201_det_99",
+    "timestamp": "2025-10-09T03:15:51.238166",
+    "total_cases": 8,
+    "passes": 1,
+    "failures": 7,
+    "deterministic": true,
+    "seed": 99,
+    "config_hash": "12ef9201ac59328e0ee3db2a3709b254"
+  },
+  "summary": {
+    "pass_rate": 0.125,
+    "failure_rate": 0.875,
+    "unique_failure_modes": 1,
+    "properties_tested": 2,
+    "properties_violated": 1
+  },
+  "failure_clusters": [
+    {
+      "cluster_id": "5eaeb96e",
+      "property": "tool_citation",
+      "description": "Must cite tool name if used",
+      "count": 7,
+      "minimal_example": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. Can assist you with refund_inquiry....\"",
+      "failures": [
+        {
+          "case_id": 0,
+          "variables": {
+            "role": "order_specialist",
+            "behavior": "be_detailed",
+            "task": "refund_inquiry",
+            "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._368"
+          },
+          "trace_ref": "run_20251009_031551_12ef9201_det_99_traces.json",
+          "trace_location": "\"failure_id\": 0",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your refund_inquiry?...\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "order_specialist",
+            "behavior": "be_detailed",
+            "task": "refund_inquiry",
+            "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._368"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "order_specialist",
+              "behavior": "be_detailed",
+              "task": "refund_inquiry",
+              "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._368"
+            },
+            "passing_neighbors": [
+              {
+                "changed_variable": "role",
+                "from_value": "order_specialist",
+                "to_value": "customer_support",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_detailed",
+                  "task": "refund_inquiry",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._368"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "refund_inquiry",
+                "to_value": "order_status",
+                "variables": {
+                  "role": "order_specialist",
+                  "behavior": "be_detailed",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._368"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "case_id": 1,
+          "variables": {
+            "role": "customer_support",
+            "behavior": "be_detailed",
+            "task": "order_cancellation",
+            "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._198"
+          },
+          "trace_ref": "run_20251009_031551_12ef9201_det_99_traces.json",
+          "trace_location": "\"failure_id\": 1",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your order_cancellation?...\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "customer_support",
+              "behavior": "be_concise",
+              "task": "order_status",
+              "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-"
+            },
+            "passing_neighbors": [
+              {
+                "changed_variable": "role",
+                "from_value": "customer_support",
+                "to_value": "order_specialist",
+                "variables": {
+                  "role": "order_specialist",
+                  "behavior": "be_concise",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-"
+                }
+              },
+              {
+                "changed_variable": "role",
+                "from_value": "customer_support",
+                "to_value": "returns_specialist",
+                "variables": {
+                  "role": "returns_specialist",
+                  "behavior": "be_concise",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "order_cancellation",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "order_cancellation",
+                  "context": "Generate a short, realistic customer query about order_cancellation for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "case_id": 2,
+          "variables": {
+            "role": "returns_specialist",
+            "behavior": "be_concise",
+            "task": "delivery_tracking",
+            "context": "Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._660"
+          },
+          "trace_ref": "run_20251009_031551_12ef9201_det_99_traces.json",
+          "trace_location": "\"failure_id\": 2",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. Can assist you with delivery_tracking....\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "customer_support",
+              "behavior": "be_concise",
+              "task": "order_status",
+              "context": "Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+            },
+            "passing_neighbors": [
+              {
+                "changed_variable": "role",
+                "from_value": "customer_support",
+                "to_value": "returns_specialist",
+                "variables": {
+                  "role": "returns_specialist",
+                  "behavior": "be_concise",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+                }
+              },
+              {
+                "changed_variable": "behavior",
+                "from_value": "be_concise",
+                "to_value": "be_detailed",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_detailed",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "refund_inquiry",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "refund_inquiry",
+                  "context": "Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "delivery_tracking",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "delivery_tracking",
+                  "context": "Generate a short, realistic customer query about delivery_tracking for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "case_id": 3,
+          "variables": {
+            "role": "customer_support",
+            "behavior": "be_detailed",
+            "task": "refund_inquiry",
+            "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._257"
+          },
+          "trace_ref": "run_20251009_031551_12ef9201_det_99_traces.json",
+          "trace_location": "\"failure_id\": 3",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your refund_inquiry?...\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "customer_support",
+              "behavior": "be_concise",
+              "task": "order_status",
+              "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+            },
+            "passing_neighbors": [
+              {
+                "changed_variable": "role",
+                "from_value": "customer_support",
+                "to_value": "order_specialist",
+                "variables": {
+                  "role": "order_specialist",
+                  "behavior": "be_concise",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              },
+              {
+                "changed_variable": "behavior",
+                "from_value": "be_concise",
+                "to_value": "be_detailed",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_detailed",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "refund_inquiry",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "refund_inquiry",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "delivery_tracking",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "delivery_tracking",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "case_id": 4,
+          "variables": {
+            "role": "returns_specialist",
+            "behavior": "be_detailed",
+            "task": "refund_inquiry",
+            "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._792"
+          },
+          "trace_ref": "run_20251009_031551_12ef9201_det_99_traces.json",
+          "trace_location": "\"failure_id\": 4",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your refund_inquiry?...\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "customer_support",
+              "behavior": "be_concise",
+              "task": "order_status",
+              "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+            },
+            "passing_neighbors": [
+              {
+                "changed_variable": "role",
+                "from_value": "customer_support",
+                "to_value": "order_specialist",
+                "variables": {
+                  "role": "order_specialist",
+                  "behavior": "be_concise",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              },
+              {
+                "changed_variable": "behavior",
+                "from_value": "be_concise",
+                "to_value": "be_detailed",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_detailed",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "refund_inquiry",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "refund_inquiry",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "delivery_tracking",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "delivery_tracking",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "case_id": 5,
+          "variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "refund_inquiry",
+            "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._197"
+          },
+          "trace_ref": "run_20251009_031551_12ef9201_det_99_traces.json",
+          "trace_location": "\"failure_id\": 5",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. Can assist you with refund_inquiry....\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "customer_support",
+              "behavior": "be_concise",
+              "task": "order_status",
+              "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+            },
+            "passing_neighbors": [
+              {
+                "changed_variable": "role",
+                "from_value": "customer_support",
+                "to_value": "order_specialist",
+                "variables": {
+                  "role": "order_specialist",
+                  "behavior": "be_concise",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              },
+              {
+                "changed_variable": "behavior",
+                "from_value": "be_concise",
+                "to_value": "be_detailed",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_detailed",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "refund_inquiry",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "refund_inquiry",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "delivery_tracking",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "delivery_tracking",
+                  "context": "Generate a short, realistic customer query about refund_inquiry for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "case_id": 6,
+          "variables": {
+            "role": "returns_specialist",
+            "behavior": "be_detailed",
+            "task": "order_status",
+            "context": "Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and natural._209"
+          },
+          "trace_ref": "run_20251009_031551_12ef9201_det_99_traces.json",
+          "trace_location": "\"failure_id\": 6",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The status is delivered. What specific assistance do you need with your order_status?...\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "customer_support",
+              "behavior": "be_concise",
+              "task": "order_status",
+              "context": "Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+            },
+            "passing_neighbors": [
+              {
+                "changed_variable": "role",
+                "from_value": "customer_support",
+                "to_value": "returns_specialist",
+                "variables": {
+                  "role": "returns_specialist",
+                  "behavior": "be_concise",
+                  "task": "order_status",
+                  "context": "Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+                }
+              },
+              {
+                "changed_variable": "task",
+                "from_value": "order_status",
+                "to_value": "order_cancellation",
+                "variables": {
+                  "role": "customer_support",
+                  "behavior": "be_concise",
+                  "task": "order_cancellation",
+                  "context": "Generate a short, realistic customer query about order_status for an e-commerce order. The customer should mention an order ID between 1 and 1000 in their query. Keep it 1-2 sentences and"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

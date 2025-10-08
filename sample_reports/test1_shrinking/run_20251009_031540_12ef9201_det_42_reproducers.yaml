@@ -1,0 +1,37 @@
+minimal_reproducers:
+- cluster_id: 5eaeb96e
+  evidence: 'Tool "order_lookup" used but not mentioned in response: "The status is
+    delivered. What specific assistance do you need with your order_status?..."'
+  minimality_proof:
+    is_minimal: true
+    passing_neighbors:
+    - changed_variable: role
+      from_value: customer_support
+      to_value: returns_specialist
+      variables:
+        behavior: be_concise
+        context: Generate a short, realistic customer query about order_status for
+          an e-commerce order. The customer should mention an order ID between 1 and
+          1000 in their query. Keep it 1-2 sentences and
+        role: returns_specialist
+        task: order_status
+    - changed_variable: task
+      from_value: order_status
+      to_value: order_cancellation
+      variables:
+        behavior: be_concise
+        context: Generate a short, realistic customer query about order_status for
+          an e-commerce order. The customer should mention an order ID between 1 and
+          1000 in their query. Keep it 1-2 sentences and
+        role: customer_support
+        task: order_cancellation
+    reason: Changing any of 2 tested variables makes the test pass
+  property: tool_citation
+  variables:
+    behavior: be_concise
+    context: Generate a short, realistic customer query about order_status for an
+      e-commerce order. The customer should mention an order ID between 1 and 1000
+      in their query. Keep it 1-2 sentences and
+    role: customer_support
+    task: order_status
+  violation: Must cite tool name if used
