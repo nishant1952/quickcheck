@@ -12,3 +12,4 @@ black==23.12.1
 hypothesis==6.100.1
 tiktoken==0.5.2
 urllib3<2.0.0
+python-dotenv==1.0.0
