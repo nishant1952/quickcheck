@@ -11,6 +11,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from rich.console import Console
 from rich.table import Table
 from rich.progress import Progress
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 from src.generator import VariableGenerator
 from src.runner import AgentRunner
@@ -224,34 +228,41 @@ def run(config, cases, deterministic, seed, output, verbose, shrinker, parallel)
 
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             # Submit all test cases
-            future_to_case = {
+            future_to_index = {
                 executor.submit(
                     run_and_judge_one_case,
                     i, variables, spec, runner, judge
                 ): i for i, variables in enumerate(test_cases)
             }
 
-            # Collect results as they complete
+            # Collect results in completion order, then sort by index
+            results_with_index = []
             with Progress() as progress:
                 task = progress.add_task("[green]Running tests...", total=cases)
 
-                for future in as_completed(future_to_case):
+                for future in as_completed(future_to_index):
                     result = future.result()
-
-                    # Track variables for coverage
-                    all_test_variables.append({'variables': result.get('variables',
-                                                                       result.get('failure', {}).get('variables'))})
-
-                    if result['status'] == 'fail':
-                        failures.append(result['failure'])
-                        if verbose:
-                            console.print(f"[red]Case {result['failure']['case_id']+1}: FAILED[/red]")
-                    else:
-                        passes += 1
-                        if verbose:
-                            console.print(f"[green]Case {result['case_id']+1}: PASSED[/green]")
-
+                    index = future_to_index[future]
+                    results_with_index.append((index, result))
                     progress.update(task, advance=1)
+
+            # Sort by original index to maintain deterministic order
+            results_with_index.sort(key=lambda x: x[0])
+
+            # Process results in deterministic order
+            for _, result in results_with_index:
+                # Track variables for coverage
+                all_test_variables.append({'variables': result.get('variables',
+                                                                   result.get('failure', {}).get('variables'))})
+
+                if result['status'] == 'fail':
+                    failures.append(result['failure'])
+                    if verbose:
+                        console.print(f"[red]Case {result['failure']['case_id']+1}: FAILED[/red]")
+                else:
+                    passes += 1
+                    if verbose:
+                        console.print(f"[green]Case {result['case_id']+1}: PASSED[/green]")
     else:
         # Sequential execution (original code)
         with console.status("[bold green]Running test cases...") as status:
@@ -296,25 +307,31 @@ def run(config, cases, deterministic, seed, output, verbose, shrinker, parallel)
 
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 # Submit all shrinking tasks
-                future_to_failure = {
+                future_to_index = {
                     executor.submit(
                         shrink_one_failure,
                         failure, spec, runner, judge, shrinker_impl
                     ): i for i, failure in enumerate(failures)
                 }
 
-                # Collect results as they complete
+                # Collect results in completion order, then sort by original index
+                results_with_index = []
                 with Progress() as progress:
                     task = progress.add_task("[yellow]Shrinking...", total=len(failures))
 
-                    for future in as_completed(future_to_failure):
+                    for future in as_completed(future_to_index):
                         result = future.result()
-                        shrunk_failures.append(result)
+                        index = future_to_index[future]
+                        results_with_index.append((index, result))
 
                         if 'shrink_error' in result and verbose:
                             console.print(f"[red]Shrinking error: {result['shrink_error']}[/red]")
 
                         progress.update(task, advance=1)
+
+                # Sort by original index to maintain deterministic order
+                results_with_index.sort(key=lambda x: x[0])
+                shrunk_failures = [result for _, result in results_with_index]
         else:
             # Sequential shrinking (original code)
             for i, failure in enumerate(failures):
