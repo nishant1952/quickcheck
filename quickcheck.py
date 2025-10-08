@@ -2,7 +2,6 @@
 """
 QuickCheck for LLM Agents - Property-based testing harness
 """
-import os
 import click
 import yaml
 from pathlib import Path
@@ -25,33 +24,15 @@ from src.reporter import FailureReporter
 console = Console()
 
 
-def get_shrinker(shrinker_type=None):
+def get_shrinker():
     """
-    Factory function to get the appropriate shrinker implementation.
-
-    Selects between Classic (greedy, strategy-based) or Hypothesis (automated, sophisticated)
-    shrinking algorithms based on configuration.
-
-    Args:
-        shrinker_type: Type of shrinker ('classic' or 'hypothesis')
-                      If None, uses QUICKCHECK_SHRINKER env var or defaults to 'hypothesis'
+    Factory function to get the shrinker implementation.
 
     Returns:
-        Shrinker: Instance of either TestShrinker (classic) or HypothesisShrinker
-
-    Raises:
-        ValueError: If unknown shrinker type is specified
+        Shrinker: Instance of ClassicShrinker with deterministic greedy shrinking
     """
-    impl = shrinker_type or os.getenv('QUICKCHECK_SHRINKER', 'hypothesis')
-
-    if impl == 'classic':
-        from src.shrinker import ClassicShrinker
-        return ClassicShrinker()
-    elif impl == 'hypothesis':
-        from src.shrinker import HypothesisShrinker
-        return HypothesisShrinker()
-    else:
-        raise ValueError(f"Unknown shrinker implementation: {impl}. Use 'classic' or 'hypothesis'.")
+    from src.shrinker import ClassicShrinker
+    return ClassicShrinker()
 
 
 def run_and_judge_one_case(
@@ -183,9 +164,8 @@ def cli():
 @click.option('--seed', '-s', default=42, help='Random seed for deterministic mode')
 @click.option('--output', '-o', default='results', help='Output directory for results')
 @click.option('--verbose', '-v', is_flag=True, help='Verbose output')
-@click.option('--shrinker', type=click.Choice(['classic', 'hypothesis']), default='hypothesis', help='Shrinker implementation to use')
 @click.option('--parallel', '-p', is_flag=True, help='Enable parallel execution')
-def run(config, cases, deterministic, seed, output, verbose, shrinker, parallel):
+def run(config, cases, deterministic, seed, output, verbose, parallel):
     """Run property-based tests on LLM agent"""
 
     # Load configuration
@@ -201,14 +181,13 @@ def run(config, cases, deterministic, seed, output, verbose, shrinker, parallel)
     generator = VariableGenerator(spec.get('variables', {}), deterministic=deterministic, seed=seed)
     runner = AgentRunner(spec.get('execution', {}), deterministic=deterministic)
     judge = PropertyJudge(spec.get('requirements', []), deterministic=deterministic)
-    shrinker_impl = get_shrinker(shrinker)
+    shrinker_impl = get_shrinker()
     reporter = FailureReporter(output_dir=output)
 
     # Get max_workers from config
     max_workers = spec.get('execution', {}).get('max_workers', 1)
 
     console.print(f"[green]Running {cases} test cases from {config}[/green]")
-    console.print(f"[blue]Using {shrinker} shrinker[/blue]")
     if parallel:
         console.print(f"[blue]Parallel execution enabled with {max_workers} workers[/blue]")
     if deterministic:

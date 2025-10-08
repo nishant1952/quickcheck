@@ -62,11 +62,13 @@ class AgentTrace:
         })
 
     def set_timing(self, total_time: float, llm_time: float = 0, tool_time: float = 0):
-        """Set timing information"""
+        """Set timing information (rounded to milliseconds to avoid scientific notation)"""
+        # Round to 4 decimal places (0.1ms precision) to avoid scientific notation in JSON
+        # JSON uses scientific notation for numbers < 1e-6, so 4 decimals is safe
         self.timing = {
-            'total': total_time,
-            'llm': llm_time,
-            'tools': tool_time
+            'total': round(total_time, 4),
+            'llm': round(llm_time, 4),
+            'tools': round(tool_time, 4)
         }
 
     def set_metadata(self, **kwargs):

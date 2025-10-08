@@ -254,12 +254,16 @@ class FailureReporter:
         """Save report to multiple file formats"""
         output_files = {}
 
-        # Main summary report (YAML)
+        # Main summary report (YAML) - simplified version
         summary_file = self.output_dir / f"{run_id}_summary.yaml"
+
+        # Create simplified failure clusters for summary (less verbose)
+        simplified_clusters = self._simplify_clusters_for_summary(report['failure_clusters'], run_id)
+
         summary_data = {
             'metadata': report['metadata'],
             'summary': report['summary'],
-            'failure_clusters': report['failure_clusters']
+            'failure_clusters': simplified_clusters
         }
 
         # Serialize objects to dicts before YAML dump
@@ -269,14 +273,14 @@ class FailureReporter:
             yaml.dump(serializable_summary, f, default_flow_style=False, indent=2)
         output_files['summary'] = str(summary_file)
 
-        # Detailed report (JSON) - serialize objects properly
+        # Detailed report (JSON) - use trace references to avoid duplication
         detailed_file = self.output_dir / f"{run_id}_detailed.json"
 
-        # Create a serializable copy of the report
-        serializable_report = self._make_serializable(report)
+        # Create a detailed report with trace references instead of full traces
+        detailed_report = self._create_detailed_report_with_refs(report, run_id)
 
         with open(detailed_file, 'w') as f:
-            json.dump(serializable_report, f, indent=2, default=str)
+            json.dump(detailed_report, f, indent=2, default=str)
         output_files['detailed'] = str(detailed_file)
 
         # Minimal reproducers (YAML)
@@ -345,8 +349,10 @@ class FailureReporter:
                     else:
                         violations_list.append(violation)
 
+                # Use case_id from failure, not loop index
+                case_id = failure.get('case_id', i)
                 trace_data = {
-                    'failure_id': i,
+                    'failure_id': case_id,
                     'variables': failure.get('variables', {}),
                     'trace': trace_dict,
                     'violations': violations_list
@@ -358,6 +364,115 @@ class FailureReporter:
             output_files['traces'] = str(traces_file)
 
         return output_files
+
+    def _simplify_clusters_for_summary(self, clusters: List[Dict[str, Any]], run_id: str) -> List[Dict[str, Any]]:
+        """
+        Create simplified version of clusters for summary.yaml.
+        Reduces verbosity by only showing key information and references.
+        """
+        simplified = []
+
+        for cluster in clusters:
+            cluster_copy = {
+                'cluster_id': cluster['cluster_id'],
+                'property': cluster['property'],
+                'description': cluster['description'],
+                'count': cluster['count'],
+                'minimal_example': cluster['minimal_example'][:200] + '...' if len(cluster['minimal_example']) > 200 else cluster['minimal_example'],
+                'failures': []
+            }
+
+            # Only include first failure as example (not all failures)
+            if cluster['failures']:
+                failure = cluster['failures'][0]
+
+                case_id = failure.get('case_id', 0)
+                simplified_failure = {
+                    'case_id': case_id,
+                    'original_variables': failure.get('variables', {}),
+                    'shrunk_variables': failure.get('shrunk_variables', failure.get('variables', {})),
+                    'shrink_stats': {
+                        'steps': failure.get('shrink_metadata', {}).get('shrink_steps', 0),
+                        'time': round(failure.get('shrink_metadata', {}).get('shrink_time', 0), 3)
+                    },
+                    'trace_ref': f"{run_id}_traces.json",  # IDE-clickable
+                    'trace_search': f'"failure_id": {case_id}',  # Copy this to search in traces file
+                    'full_details': f"{run_id}_detailed.json"  # IDE-clickable
+                }
+
+                # Include simplified minimality proof (just the count)
+                if 'minimality_proof' in failure:
+                    min_proof = failure['minimality_proof']
+                    passing_neighbors = min_proof.get('passing_neighbors', [])
+                    simplified_failure['minimality_proof'] = {
+                        'is_minimal': len(passing_neighbors) > 0,
+                        'passing_neighbors_count': len(passing_neighbors),
+                        'details': f"{run_id}_detailed.json"  # IDE-clickable
+                    }
+
+                cluster_copy['failures'].append(simplified_failure)
+
+            simplified.append(cluster_copy)
+
+        return simplified
+
+    def _create_detailed_report_with_refs(self, report: Dict[str, Any], run_id: str) -> Dict[str, Any]:
+        """
+        Create detailed report with trace references instead of embedding full traces.
+        This reduces file size significantly by linking to traces.json instead of duplicating data.
+        """
+        detailed = {
+            'metadata': report['metadata'],
+            'summary': report['summary'],
+            'failure_clusters': []
+        }
+
+        # Create trace filename for reference
+        traces_file = f"{run_id}_traces.json"
+
+        # Process each cluster
+        for cluster in report['failure_clusters']:
+            cluster_copy = {
+                'cluster_id': cluster['cluster_id'],
+                'property': cluster['property'],
+                'description': cluster['description'],
+                'count': cluster['count'],
+                'minimal_example': cluster['minimal_example'],
+                'failures': []
+            }
+
+            # For each failure, replace full trace with reference
+            for i, failure in enumerate(cluster['failures']):
+                failure_id = failure.get('case_id', i)
+                failure_copy = {
+                    'case_id': failure_id,
+                    'variables': failure.get('variables', {}),
+                    'trace_ref': traces_file,  # IDE-clickable file path
+                    'trace_location': f'"failure_id": {failure_id}',  # Exact grep pattern to search
+                    'violations': self._make_serializable(failure.get('violations', []))
+                }
+
+                # Include shrunk variables if available
+                if 'shrunk_variables' in failure:
+                    failure_copy['shrunk_variables'] = failure['shrunk_variables']
+
+                # Include shrink metadata (without full step traces)
+                if 'shrink_metadata' in failure:
+                    shrink_meta = failure['shrink_metadata']
+                    failure_copy['shrink_metadata'] = {
+                        'shrink_steps': shrink_meta.get('shrink_steps', 0),
+                        'shrink_time': shrink_meta.get('shrink_time', 0)
+                    }
+
+                # Include minimality proof
+                if 'minimality_proof' in failure:
+                    failure_copy['minimality_proof'] = failure['minimality_proof']
+
+                cluster_copy['failures'].append(failure_copy)
+
+            detailed['failure_clusters'].append(cluster_copy)
+
+        return detailed
 
     def _make_serializable(self, data):
         """Convert objects to serializable dictionaries"""
