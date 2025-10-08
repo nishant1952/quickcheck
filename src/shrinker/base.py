@@ -13,9 +13,7 @@ from ..judge import PropertyJudge, PropertyViolation
 
 class ShrinkResult:
     """
-    Unified result of a shrinking operation
-
-    Compatible with both classic and Hypothesis-based shrinkers.
+    Result of a shrinking operation containing the minimal failing case
     """
 
     def __init__(
@@ -33,7 +31,7 @@ class ShrinkResult:
         Args:
             variables: The minimal variable set that reproduces the failure
             trace: The trace from running the minimal case
-            steps: Shrinking steps - either List[Dict[str, Any]] (classic) or int (hypothesis)
+            steps: Shrinking steps - List[Dict[str, Any]] with step-by-step history
             shrink_time: Total time spent shrinking
             original_variables: Original failing variables (for comparison)
             minimality_proof: Proof that this is minimal (passing neighbors evidence)
