@@ -26,7 +26,7 @@ _log_level_map = {
     'NORMAL': LogLevel.NORMAL,
     'DEBUG': LogLevel.DEBUG,
 }
-CURRENT_LOG_LEVEL = _log_level_map.get(_log_level_str, LogLevel.NORMAL)
+CURRENT_LOG_LEVEL = _log_level_map.get(_log_level_str, LogLevel.MINIMAL)
 
 
 def log_minimal(message: str, **kwargs):
