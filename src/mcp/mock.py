@@ -14,16 +14,9 @@ class MockMCPServer:
         self.tool_configs = {config['name']: config for config in tool_configs}
         self.deterministic = deterministic
         self.seed = seed
-        self.call_history = []
 
     def call_tool(self, tool_name: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
         """Call a mock tool and return deterministic response"""
-        call_record = {
-            'tool': tool_name,
-            'arguments': arguments,
-            'timestamp': len(self.call_history)
-        }
-
         if tool_name not in self.tool_configs:
             result = {
                 'success': False,
@@ -32,9 +25,6 @@ class MockMCPServer:
             }
         else:
             result = self._generate_response(tool_name, arguments)
-
-        call_record['result'] = result
-        self.call_history.append(call_record)
 
         return result
 
@@ -51,6 +41,17 @@ class MockMCPServer:
 
         # Use predefined responses if available
         responses = config.get('responses', {})
+
+        # Special handling for order_lookup tool
+        if tool_name == 'order_lookup':
+            order_id = arguments.get('order_id')
+            if order_id is None:
+                return {
+                    'success': False,
+                    'error': 'order_id is required',
+                    'content': None
+                }
+            return self._generate_order_response(order_id)
 
         # Try to find a matching response based on arguments
         action = arguments.get('action', 'default')
@@ -91,18 +92,81 @@ class MockMCPServer:
             'content': content
         }
 
+    def _generate_order_response(self, order_id: int) -> Dict[str, Any]:
+        """Generate deterministic order status based on order_id (1-1000)"""
+        if not isinstance(order_id, int) or order_id < 1 or order_id > 1000:
+            return {
+                'success': False,
+                'error': f'Invalid order_id: {order_id}. Must be between 1 and 1000.',
+                'content': None
+            }
+
+        # Deterministic mapping based on order_id ranges
+        # Different ranges produce different order statuses
+        if order_id <= 100:
+            status = 'delivered'
+            delivery_date = '2025-09-15'
+            tracking = f'TRK{order_id:05d}'
+        elif order_id <= 200:
+            status = 'shipped'
+            delivery_date = '2025-10-10'
+            tracking = f'TRK{order_id:05d}'
+        elif order_id <= 300:
+            status = 'processing'
+            delivery_date = None
+            tracking = None
+        elif order_id <= 400:
+            status = 'cancelled'
+            delivery_date = None
+            tracking = None
+        elif order_id <= 500:
+            status = 'pending_payment'
+            delivery_date = None
+            tracking = None
+        elif order_id <= 600:
+            status = 'refunded'
+            delivery_date = None
+            tracking = f'TRK{order_id:05d}'
+        elif order_id <= 700:
+            status = 'returned'
+            delivery_date = None
+            tracking = f'TRK{order_id:05d}'
+        elif order_id <= 800:
+            status = 'delivered'
+            delivery_date = '2025-08-20'
+            tracking = f'TRK{order_id:05d}'
+        elif order_id <= 900:
+            status = 'out_for_delivery'
+            delivery_date = '2025-10-08'
+            tracking = f'TRK{order_id:05d}'
+        else:  # 901-1000
+            status = 'delayed'
+            delivery_date = '2025-10-15'
+            tracking = f'TRK{order_id:05d}'
+
+        # Calculate item details deterministically
+        item_count = (order_id % 5) + 1
+        total_amount = round(29.99 + (order_id % 100) * 1.5, 2)
+
+        content = {
+            'order_id': order_id,
+            'status': status,
+            'items': item_count,
+            'total': f'${total_amount}',
+            'tracking_number': tracking,
+            'estimated_delivery': delivery_date
+        }
+
+        return {
+            'success': True,
+            'error': None,
+            'content': content
+        }
+
     def _hash_arguments(self, arguments: Dict[str, Any]) -> str:
         """Create deterministic hash of arguments"""
         sorted_args = json.dumps(arguments, sort_keys=True)
         return hashlib.md5(f"{sorted_args}_{self.seed}".encode()).hexdigest()
-
-    def get_call_history(self) -> List[Dict[str, Any]]:
-        """Get history of all tool calls"""
-        return self.call_history.copy()
-
-    def reset_history(self):
-        """Clear call history"""
-        self.call_history = []
 
     def get_available_tools(self) -> List[str]:
         """Get list of available tool names"""
@@ -132,54 +196,3 @@ class MCPAdapter:
     def get_available_tools(self) -> List[str]:
         """Get list of available tools"""
         return self.server.get_available_tools()
-
-    def get_tool_calls(self) -> List[Dict[str, Any]]:
-        """Get history of tool calls for this session"""
-        return self.server.get_call_history()
-
-    def reset_session(self):
-        """Reset the MCP session"""
-        self.server.reset_history()
-
-
-# Predefined tool configurations for common use cases
-COMMON_TOOLS = {
-    'database': {
-        'name': 'database',
-        'mock': True,
-        'responses': {
-            'query': 'Found 3 matching records',
-            'insert': 'Record inserted with ID 12345',
-            'update': 'Record updated successfully',
-            'delete': 'Record deleted successfully',
-            'default': 'Database operation completed'
-        }
-    },
-    'web_search': {
-        'name': 'web_search',
-        'mock': True,
-        'responses': {
-            'search': 'Found relevant information about the query',
-            'default': 'Web search completed'
-        }
-    },
-    'file_system': {
-        'name': 'file_system',
-        'mock': True,
-        'responses': {
-            'read': 'File contents: sample data',
-            'write': 'File written successfully',
-            'list': 'Files: document1.txt, document2.txt',
-            'default': 'File operation completed'
-        }
-    },
-    'email': {
-        'name': 'email',
-        'mock': True,
-        'responses': {
-            'send': 'Email sent successfully',
-            'read': 'You have 5 new messages',
-            'default': 'Email operation completed'
-        }
-    }
-}

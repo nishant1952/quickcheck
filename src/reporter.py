@@ -7,7 +7,6 @@ import yaml
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, List, Optional
-from collections import defaultdict, Counter
 import hashlib
 
 from .judge import PropertyViolation
@@ -370,20 +369,3 @@ class FailureReporter:
             return [self._make_serializable(item) for item in data]
         else:
             return data
-
-    def generate_summary_table(self, clusters: List[FailureCluster]) -> str:
-        """Generate a text summary table for console output"""
-        if not clusters:
-            return "No failures found."
-
-        lines = []
-        lines.append("Failure Summary:")
-        lines.append("=" * 80)
-        lines.append(f"{'Property':<20} {'Count':<8} {'Example':<50}")
-        lines.append("-" * 80)
-
-        for cluster in sorted(clusters, key=lambda c: c.frequency, reverse=True):
-            example = cluster.minimal_example[:47] + "..." if len(cluster.minimal_example) > 50 else cluster.minimal_example
-            lines.append(f"{cluster.property_id:<20} {cluster.frequency:<8} {example:<50}")
-
-        return "\n".join(lines)

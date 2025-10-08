@@ -109,14 +109,6 @@ class AgentRunner:
             model=self.model
         )
 
-        # For backwards compatibility, also check if adapter is OpenAI
-        self.openai_client = None
-        if hasattr(self.llm_adapter, 'client'):
-            self.openai_client = self.llm_adapter.client
-            print(f"LLM adapter initialized successfully")
-        else:
-            print(f"Using stub LLM adapter (deterministic mode)")
-
     def run_agent(self, templates: Dict[str, str], variables: Dict[str, Any],
                   mcp_tools: List[Dict[str, Any]]) -> AgentTrace:
         """
@@ -197,21 +189,9 @@ class AgentRunner:
         if self.deterministic:
             return self._run_deterministic_llm(system_prompt, user_prompt, mcp_adapter, trace, variables)
 
-        # Prepare messages
-        messages = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
-        ]
-
-        # Define available tools for the LLM
-        tools = self._format_tools_for_llm(mcp_adapter.get_available_tools())
-
-        if self.deterministic:
-            return self._run_deterministic_llm(system_prompt, user_prompt, mcp_adapter, trace, variables)
-
         try:
             # Convert tools to OpenAI format
-            openai_tools = self._convert_tools_to_openai_format(mcp_adapter.get_available_tools(), mcp_tools) if tools else []
+            openai_tools = self._convert_tools_to_openai_format(mcp_adapter.get_available_tools(), mcp_tools)
 
             # Use LLM adapter for chat
             result = self.llm_adapter.chat(
@@ -244,7 +224,8 @@ class AgentRunner:
         prompt_hash = int(hashlib.md5(content.encode()).hexdigest()[:8], 16) % 1000
 
         # Determine if LLM would decide to use tools based on context
-        should_use_tool = ('database' in user_prompt.lower() or
+        should_use_tool = ('order' in user_prompt.lower() or
+                          'database' in user_prompt.lower() or
                           'search' in user_prompt.lower() or
                           'billing' in user_prompt.lower() or
                           'account' in user_prompt.lower() or
@@ -259,17 +240,32 @@ class AgentRunner:
             # Step 1: LLM decides to call tool
             tool_name = mcp_adapter.get_available_tools()[0]
 
-            # Generate appropriate query based on task context
-            if 'billing' in task:
+            # For order_lookup tool, extract order_id from context
+            if tool_name == 'order_lookup':
+                # Extract order ID from user prompt or generate one
+                import re
+                order_id_match = re.search(r'\b([1-9]\d{0,2}|1000)\b', user_prompt)
+                if order_id_match:
+                    order_id = int(order_id_match.group(1))
+                else:
+                    # Generate order_id deterministically from prompt hash
+                    order_id = (prompt_hash % 1000) + 1
+
+                tool_args = {'order_id': order_id}
+            # Legacy tool handling for backward compatibility
+            elif 'billing' in task:
                 query = f"SELECT * FROM billing WHERE status='{variables.get('context', 'general')}'"
+                tool_args = {'action': 'query', 'query': query}
             elif 'account' in task:
                 query = f"SELECT * FROM accounts WHERE account_id = {prompt_hash % 1000}"
+                tool_args = {'action': 'query', 'query': query}
             elif 'technical' in task:
                 query = f"SELECT * FROM technical_issues WHERE issue_id = {prompt_hash % 1000}"
+                tool_args = {'action': 'query', 'query': query}
             else:
                 query = "SELECT * FROM general_data"
+                tool_args = {'action': 'query', 'query': query}
 
-            tool_args = {'action': 'query', 'query': query}
             tool_result = mcp_adapter.call_tool(tool_name, tool_args)
             trace.add_tool_call(tool_name, tool_args, tool_result)
 
@@ -325,35 +321,6 @@ class AgentRunner:
 
         return response
 
-    def _format_tools_for_llm(self, tool_names: List[str]) -> List[Dict[str, Any]]:
-        """Format tools for LLM tool calling"""
-        tools = []
-
-        for tool_name in tool_names:
-            tools.append({
-                "type": "function",
-                "function": {
-                    "name": tool_name,
-                    "description": f"Use the {tool_name} tool to perform operations",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "action": {
-                                "type": "string",
-                                "description": "The action to perform"
-                            },
-                            "query": {
-                                "type": "string",
-                                "description": "Query or data for the action"
-                            }
-                        },
-                        "required": ["action"]
-                    }
-                }
-            })
-
-        return tools
-
     def _convert_tools_to_openai_format(self, tool_names: List[str], mcp_configs: List[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
         """Convert tools to OpenAI's tool format with explicit citation instructions"""
         tools = []
@@ -391,70 +358,6 @@ class AgentRunner:
                 }
             })
         return tools
-
-    def _handle_openai_tool_calls(self, response: Any, mcp_adapter: MCPAdapter,
-                                 trace: AgentTrace, system_prompt: str, user_prompt: str) -> str:
-        """Handle tool calls from OpenAI response"""
-        messages = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
-        ]
-
-        # Add assistant message with tool calls
-        assistant_message = {
-            "role": "assistant",
-            "content": response.choices[0].message.content,
-            "tool_calls": []
-        }
-
-        # Build tool calls list and execute each tool
-        tool_results = {}
-        for tool_call in response.choices[0].message.tool_calls:
-            assistant_message["tool_calls"].append({
-                "id": tool_call.id,
-                "type": "function",
-                "function": {
-                    "name": tool_call.function.name,
-                    "arguments": tool_call.function.arguments
-                }
-            })
-
-            # Execute the tool
-            try:
-                arguments = json.loads(tool_call.function.arguments)
-            except json.JSONDecodeError:
-                arguments = {"action": "default"}
-
-            tool_result = mcp_adapter.call_tool(tool_call.function.name, arguments)
-            trace.add_tool_call(tool_call.function.name, arguments, tool_result)
-
-            # Store result for later use
-            tool_results[tool_call.id] = tool_result
-
-        # Add the assistant message with all tool calls
-        messages.append(assistant_message)
-
-        # Add tool result messages
-        for tool_call in response.choices[0].message.tool_calls:
-            tool_result = tool_results[tool_call.id]
-            messages.append({
-                "role": "tool",
-                "tool_call_id": tool_call.id,
-                "content": json.dumps(tool_result)
-            })
-
-        # Get final response from OpenAI with tool results
-        try:
-            final_response = self.openai_client.chat.completions.create(
-                model=self.model,
-                max_tokens=self.max_tokens,
-                temperature=self.temperature,
-                messages=messages
-            )
-            return final_response.choices[0].message.content or "I've used the requested tools to gather information for your request."
-
-        except Exception as e:
-            return f"I've used the requested tools to gather information for your request. (Error: {str(e)})"
 
     def _handle_tool_calls_with_adapter(self, result: Dict[str, Any], mcp_adapter: MCPAdapter,
                                        trace: AgentTrace, system_prompt: str, user_prompt: str) -> str:
@@ -511,37 +414,3 @@ class AgentRunner:
 
         except Exception:
             return "I've used the requested tools to gather information for your request."
-
-    def _handle_tool_calls(self, response_message: Any, mcp_adapter: MCPAdapter,
-                          trace: AgentTrace, messages: List[Dict[str, Any]]) -> str:
-        """Handle tool calls from LLM response"""
-
-        # Add the assistant's message with tool calls
-        messages.append({
-            "role": "assistant",
-            "content": response_message.content,
-            "tool_calls": response_message.tool_calls
-        })
-
-        # Execute each tool call
-        for tool_call in response_message.tool_calls:
-            tool_name = tool_call.function.name
-
-            try:
-                arguments = json.loads(tool_call.function.arguments)
-            except json.JSONDecodeError:
-                arguments = {"action": "default"}
-
-            # Call the tool
-            tool_result = mcp_adapter.call_tool(tool_name, arguments)
-            trace.add_tool_call(tool_name, arguments, tool_result)
-
-            # Add tool result to messages
-            messages.append({
-                "role": "tool",
-                "tool_call_id": tool_call.id,
-                "content": json.dumps(tool_result)
-            })
-
-        # This method is kept for backward compatibility but not used with Claude
-        return "I've used the requested tools to gather information for your request."

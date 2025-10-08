@@ -5,17 +5,10 @@ Handles enum sampling, LLM generation, and deterministic stubs
 import random
 import itertools
 import hashlib
-from typing import Dict, List, Any, Union, Optional
+from typing import Dict, List, Any, Optional
 from jinja2 import Template
 
 from .llm import get_llm_adapter, LLMAdapter
-
-try:
-    from hypothesis import strategies as st
-    from .shrinker.hypothesis_impl import create_test_case_strategy
-    HYPOTHESIS_AVAILABLE = True
-except ImportError:
-    HYPOTHESIS_AVAILABLE = False
 
 
 class VariableGenerator:
@@ -26,7 +19,6 @@ class VariableGenerator:
         variable_spec: Dict[str, Any],
         deterministic: bool = False,
         seed: int = 42,
-        use_hypothesis: bool = False,
         llm_adapter: Optional[LLMAdapter] = None
     ):
         """
@@ -36,13 +28,11 @@ class VariableGenerator:
             variable_spec: Dictionary mapping variable names to their specifications
             deterministic: Whether to use deterministic generation (stubs instead of LLM)
             seed: Random seed for reproducible generation
-            use_hypothesis: Whether to use Hypothesis library for generation
             llm_adapter: Optional LLM adapter instance (creates one if not provided)
         """
         self.variable_spec = variable_spec
         self.deterministic = deterministic
         self.seed = seed
-        self.use_hypothesis = use_hypothesis and HYPOTHESIS_AVAILABLE
 
         # Use provided adapter or create one
         self.llm_adapter = llm_adapter or get_llm_adapter(
@@ -55,9 +45,6 @@ class VariableGenerator:
 
     def generate_cases(self, count: int) -> List[Dict[str, Any]]:
         """Generate test cases based on variable specifications"""
-        if self.use_hypothesis:
-            return self._generate_cases_with_hypothesis(count)
-
         cases = []
 
         for i in range(count):
@@ -144,22 +131,9 @@ class VariableGenerator:
 
             return result
 
-        except Exception as e:
+        except Exception:
             # Fallback to stub if LLM fails
             return self._generate_stub_value(template_str, context)
-
-    def get_variable_domains(self) -> Dict[str, List[Any]]:
-        """Get all possible values for each variable (for shrinking)"""
-        domains = {}
-
-        for var_name, var_spec in self.variable_spec.items():
-            if var_spec.get('type') == 'enum':
-                domains[var_name] = var_spec.get('values', [])
-            else:
-                # For generated variables, we'll use a simplified domain
-                domains[var_name] = ['minimal', 'simple', 'basic']
-
-        return domains
 
     def generate_cartesian_cases(self, limit: int = 100) -> List[Dict[str, Any]]:
         """Generate cartesian product of enum variables (for exhaustive testing)"""
@@ -206,22 +180,3 @@ class VariableGenerator:
                     case[var_name] = self._generate_value(var_spec, case)
 
         return case
-
-    def _generate_cases_with_hypothesis(self, count: int) -> List[Dict[str, Any]]:
-        """Generate test cases using Hypothesis strategies"""
-        if not HYPOTHESIS_AVAILABLE:
-            # Fallback to regular generation
-            return [self._generate_single_case() for _ in range(count)]
-
-        # Create the strategy for this spec
-        spec = {'variables': self.variable_spec}
-        strategy = create_test_case_strategy(spec)
-
-        cases = []
-        # Generate examples using Hypothesis
-        for i in range(count):
-            # Use Hypothesis to generate an example
-            example = strategy.example()
-            cases.append(example)
-
-        return cases

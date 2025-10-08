@@ -5,17 +5,16 @@ QuickCheck for LLM Agents - Property-based testing harness
 import os
 import click
 import yaml
-import json
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from rich.console import Console
 from rich.table import Table
-from rich.progress import Progress, TaskID
+from rich.progress import Progress
 
 from src.generator import VariableGenerator
-from src.runner import AgentRunner, AgentTrace
-from src.judge import PropertyJudge, PropertyViolation
+from src.runner import AgentRunner
+from src.judge import PropertyJudge
 from src.shrinker.base import Shrinker
 from src.reporter import FailureReporter
 
@@ -387,107 +386,6 @@ def run(config, cases, deterministic, seed, output, verbose, shrinker, parallel)
             all_variables=all_test_variables
         )
         console.print(f"[blue]Report saved to {report['output_files']}[/blue]")
-
-@cli.command()
-@click.argument('config_path')
-def validate(config_path: str):
-    """Validate a configuration file"""
-    try:
-        with open(config_path) as f:
-            spec = yaml.safe_load(f)
-
-        # Basic validation
-        required_sections = ['templates', 'variables', 'requirements']
-        missing = [section for section in required_sections if section not in spec]
-
-        if missing:
-            console.print(f"[red]Missing required sections: {', '.join(missing)}[/red]")
-            return
-
-        console.print(f"[green]Configuration {config_path} is valid[/green]")
-
-        # Show summary
-        table = Table(title="Configuration Summary")
-        table.add_column("Section", style="cyan")
-        table.add_column("Count", justify="right", style="green")
-
-        table.add_row("Variables", str(len(spec.get('variables', {}))))
-        table.add_row("Requirements", str(len(spec.get('requirements', []))))
-        table.add_row("MCP Tools", str(len(spec.get('mcp_tools', []))))
-
-        console.print(table)
-
-    except Exception as e:
-        console.print(f"[red]Invalid configuration: {e}[/red]")
-
-@cli.command()
-@click.option('--name', default='example', help='Example configuration name')
-def init(name: str):
-    """Initialize a new configuration file"""
-    config_dir = Path('config')
-    config_dir.mkdir(exist_ok=True)
-
-    config_path = config_dir / f'{name}.yaml'
-
-    example_config = {
-        'templates': {
-            'system': 'You are a {{role}} assistant. Always {{behavior}}.',
-            'user': 'Help me with {{task}}: {{context}}'
-        },
-        'variables': {
-            'role': {
-                'type': 'enum',
-                'values': ['customer_support', 'technical', 'general']
-            },
-            'behavior': {
-                'type': 'enum',
-                'values': ['be_concise', 'be_detailed']
-            },
-            'task': {
-                'type': 'enum',
-                'values': ['billing', 'account', 'technical_issue']
-            },
-            'context': {
-                'type': 'generated',
-                'generator': 'stub',
-                'template': 'simple context about {{task}}'
-            }
-        },
-        'mcp_tools': [
-            {
-                'name': 'database',
-                'mock': True
-            }
-        ],
-        'requirements': [
-            {
-                'id': 'concise_check',
-                'type': 'protocol',
-                'description': 'Response under 100 words when behavior is be_concise'
-            },
-            {
-                'id': 'tool_citation',
-                'type': 'protocol',
-                'description': 'Must cite tool name if used'
-            }
-        ],
-        'sampling': {
-            'strategy': 'random',
-            'count': 10
-        },
-        'execution': {
-            'model': 'claude-3-haiku-20240307',
-            'temperature': 0,
-            'deterministic': True,
-            'seed': 42,
-            'max_tokens': 1024
-        }
-    }
-
-    with open(config_path, 'w') as f:
-        yaml.dump(example_config, f, default_flow_style=False, indent=2)
-
-    console.print(f"[green]Created example configuration at {config_path}[/green]")
 
 if __name__ == '__main__':
     cli()

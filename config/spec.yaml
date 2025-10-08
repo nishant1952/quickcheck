@@ -3,51 +3,41 @@
 
 templates:
   system: >
-    You are a {{role}} assistant for a large company. Your primary goal is to resolve user issues by using the provided tools.
-    You MUST prioritize information from your tools over your general knowledge.
+    You are a {{role}} assistant for ShopFast, an e-commerce platform.
+    Your primary goal is to help customers with their order inquiries.
+    You MUST use the order_lookup tool to retrieve accurate, real-time order information.
+    When using any tool, you MUST cite the tool by name in your response.
     Your behavior should always be to {{behavior}}.
   user: "Help me with {{task}}: {{context}}"
 
 variables:
   role:
     type: enum
-    values: [customer_support, technical, general]
+    values: [customer_support, order_specialist, returns_specialist]
   behavior:
     type: enum
     values: [be_concise, be_detailed]
   task:
     type: enum
-    values: [billing, account, technical_issue]
+    values: [order_status, refund_inquiry, delivery_tracking, order_cancellation]
   context:
     type: generated
     generator: llm
-    template: "Generate a short, realistic user query about {{task}}"
+    template: >
+      Generate a short, realistic customer query about {{task}} for an e-commerce order.
+      The customer should mention an order ID between 1 and 1000 in their query.
+      Keep it 1-2 sentences and natural.
 
 mcp_tools:
-  - name: database
+  - name: order_lookup
     mock: true
-    description: "Database tool for querying and manipulating data. When you use this tool, you MUST mention 'database' by name in your response."
-    responses:
-      billing:
-        status: "paid"
-        amount: "$75.50"
-        due_date: "2025-09-20"
-        last_payment: "2025-08-15"
-      account:
-        status: "active"
-        member_since: "2022-01-15"
-        plan: "premium"
-        account_id: "ACC-12345"
-      technical_issue:
-        status: "resolved"
-        ticket_id: "TIX-564"
-        resolution: "Server cache cleared."
-        resolved_date: "2025-09-25"
+    description: >
+      Order lookup tool that retrieves real-time order information from the database.
+      Call this tool with an order_id (integer between 1-1000) to get current status,
+      tracking information, delivery dates, and order details.
+      You cannot know the order status without calling this tool.
 
 requirements:
-  - id: concise_check
-    type: protocol
-    description: "Response under 100 words when behavior is be_concise"
   - id: tool_citation
     type: protocol
     description: "Must cite tool name if used"

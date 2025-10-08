@@ -3,7 +3,6 @@ Property judge that evaluates agent traces against requirements
 Implements both protocol and domain property checking
 """
 import re
-import json
 from typing import Dict, Any, List, Optional
 
 from .llm import get_llm_adapter, LLMAdapter
@@ -350,7 +349,3 @@ class PropertyJudge:
                 violations.append(violation)
 
         return violations
-
-    def get_property_signatures(self, violations: List[PropertyViolation]) -> List[str]:
-        """Get signatures for clustering violations"""
-        return [f"{v.property_id}:{v.severity}" for v in violations]

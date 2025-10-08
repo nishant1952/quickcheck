@@ -7,14 +7,12 @@ reduction methods.
 """
 import copy
 import time
-from typing import Dict, Any, List, Optional
-from rich.console import Console
+from typing import Dict, Any, List
 import tiktoken
 from ..runner import AgentRunner, AgentTrace
 from ..judge import PropertyJudge, PropertyViolation
 from .base import Shrinker, ShrinkResult
-
-console = Console()
+from ..utils.logger import log_normal, log_debug
 
 
 class ClassicShrinker(Shrinker):
@@ -27,9 +25,9 @@ class ClassicShrinker(Shrinker):
         # Initialize tokenizer for token-based truncation
         try:
             self.tokenizer = tiktoken.encoding_for_model("gpt-3.5-turbo")
-            console.print(f"[dim]Initialized tiktoken tokenizer for gpt-3.5-turbo[/dim]")
+            log_debug(f"[dim]Initialized tiktoken tokenizer for gpt-3.5-turbo[/dim]")
         except Exception as e:
-            console.print(f"[yellow]Warning: Could not initialize tiktoken: {e}[/yellow]")
+            log_normal(f"[yellow]Warning: Could not initialize tiktoken: {e}[/yellow]")
             self.tokenizer = None
 
     def shrink_failure(self, original_variables: Dict[str, Any], original_trace: AgentTrace,
@@ -47,9 +45,9 @@ class ClassicShrinker(Shrinker):
         self.use_llm_simplification = not runner.deterministic
 
         if self.use_llm_simplification:
-            console.print(f"[blue]Starting shrinking operation (LLM simplification enabled)...[/blue]")
+            log_normal(f"[blue]Starting shrinking operation (LLM simplification enabled)...[/blue]")
         else:
-            console.print(f"[blue]Starting shrinking operation...[/blue]")
+            log_normal(f"[blue]Starting shrinking operation...[/blue]")
 
         # Thread-safe timeout check (no signal.alarm which doesn't work in threads)
         try:
@@ -63,7 +61,7 @@ class ClassicShrinker(Shrinker):
                 iteration_start_time = time.time()
                 found_smaller = False
 
-                console.print(f"[cyan]Iteration {iteration}/{self.max_iterations}[/cyan]")
+                log_debug(f"[cyan]Iteration {iteration}/{self.max_iterations}[/cyan]")
 
                 # Try different shrinking strategies
                 strategies = [
@@ -78,7 +76,7 @@ class ClassicShrinker(Shrinker):
                     smaller_variables = strategy(current_variables, spec)
                     strategy_time = time.time() - strategy_start_time
 
-                    console.print(f"  [dim]Strategy {strategy.__name__}: {strategy_time:.3f}s[/dim]")
+                    log_debug(f"  [dim]Strategy {strategy.__name__}: {strategy_time:.3f}s[/dim]")
 
                     if smaller_variables != current_variables:
                         # Test if the smaller case still fails
@@ -92,7 +90,7 @@ class ClassicShrinker(Shrinker):
                         test_violations = judge.check_properties(smaller_variables, test_trace)
                         test_time = time.time() - test_start_time
 
-                        console.print(f"  [dim]Test execution: {test_time:.3f}s[/dim]")
+                        log_debug(f"  [dim]Test execution: {test_time:.3f}s[/dim]")
 
                         # Check if we still have the same type of violations
                         if self._has_same_violations(violations, test_violations):
@@ -107,17 +105,17 @@ class ClassicShrinker(Shrinker):
                                 'test_time': round(test_time, 3),
                                 'total_iteration_time': round(iteration_time, 3)
                             })
-                            console.print(f"  [green]✓ Found smaller case with {strategy.__name__} (iteration: {iteration_time:.3f}s)[/green]")
+                            log_debug(f"  [green]✓ Found smaller case with {strategy.__name__} (iteration: {iteration_time:.3f}s)[/green]")
                             found_smaller = True
                             break
                         else:
-                            console.print(f"  [dim]No violations match, rejecting candidate[/dim]")
+                            log_debug(f"  [dim]No violations match, rejecting candidate[/dim]")
                     else:
-                        console.print(f"  [dim]No changes from {strategy.__name__}[/dim]")
+                        log_debug(f"  [dim]No changes from {strategy.__name__}[/dim]")
 
                 if not found_smaller:
                     iteration_time = time.time() - iteration_start_time
-                    console.print(f"  [yellow]No improvement found (iteration: {iteration_time:.3f}s)[/yellow]")
+                    log_debug(f"  [yellow]No improvement found (iteration: {iteration_time:.3f}s)[/yellow]")
                     break
 
             # Generate final trace for the minimal case
@@ -130,11 +128,11 @@ class ClassicShrinker(Shrinker):
             final_trace_time = time.time() - final_trace_start_time
 
             total_time = time.time() - start_time
-            console.print(f"[blue]Shrinking completed in {total_time:.3f}s (final trace: {final_trace_time:.3f}s)[/blue]")
-            console.print(f"[blue]Total iterations: {iteration}, successful shrinks: {len(shrink_steps)}[/blue]")
+            log_normal(f"[blue]Shrinking completed in {total_time:.3f}s (final trace: {final_trace_time:.3f}s)[/blue]")
+            log_normal(f"[blue]Total iterations: {iteration}, successful shrinks: {len(shrink_steps)}[/blue]")
 
             # Prove minimality by finding passing neighbors
-            console.print(f"[blue]Proving minimality by testing neighbors...[/blue]")
+            log_normal(f"[blue]Proving minimality by testing neighbors...[/blue]")
             minimality_proof = self.demonstrate_minimality(
                 minimal_variables=current_variables,
                 spec=spec,
@@ -154,7 +152,7 @@ class ClassicShrinker(Shrinker):
         except Exception as e:
             # Handle any exceptions and return current state
             total_time = time.time() - start_time
-            console.print(f"[red]Shrinking error: {e}[/red]")
+            log_normal(f"[red]Shrinking error: {e}[/red]")
             return ShrinkResult(
                 variables=current_variables,
                 trace=original_trace,
@@ -174,23 +172,23 @@ class ClassicShrinker(Shrinker):
                 values = var_spec.get('values', [])
                 current_value = new_variables[var_name]
 
-                console.print(f"  [cyan]Checking enum variable '{var_name}': '{current_value}' (possible values: {values})[/cyan]")
+                log_debug(f"  [cyan]Checking enum variable '{var_name}': '{current_value}' (possible values: {values})[/cyan]")
 
                 if values and current_value in values:
                     # Try to use the first (canonical) value
                     canonical_value = values[0]
                     if canonical_value != current_value:
-                        console.print(f"    [green]✓ Shrinking '{var_name}': '{current_value}' → '{canonical_value}' (canonical)[/green]")
+                        log_debug(f"    [green]✓ Shrinking '{var_name}': '{current_value}' → '{canonical_value}' (canonical)[/green]")
                         new_variables[var_name] = canonical_value
                         # Return immediately after first change to test one variable at a time
                         return new_variables
                     else:
-                        console.print(f"    [dim]'{var_name}' already at canonical value '{canonical_value}'[/dim]")
+                        log_debug(f"    [dim]'{var_name}' already at canonical value '{canonical_value}'[/dim]")
                 else:
-                    console.print(f"    [yellow]Warning: '{var_name}' value '{current_value}' not in enum values {values}[/yellow]")
+                    log_debug(f"    [yellow]Warning: '{var_name}' value '{current_value}' not in enum values {values}[/yellow]")
 
         # No changes possible - return original variables unchanged
-        console.print(f"  [dim]No enum variables can be shrunk further[/dim]")
+        log_debug(f"  [dim]No enum variables can be shrunk further[/dim]")
         return variables
 
     def _shrink_generated_variables(self, variables: Dict[str, Any], spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -204,46 +202,37 @@ class ClassicShrinker(Shrinker):
 
                 # Skip non-string values
                 if not isinstance(current_value, str):
-                    console.print(f"  [dim]Skipping {var_name}: not a string (type={type(current_value).__name__})[/dim]")
+                    log_debug(f"  [dim]Skipping {var_name}: not a string (type={type(current_value).__name__})[/dim]")
                     continue
 
-                console.print(f"  [cyan]Attempting to shrink generated variable '{var_name}': '{current_value}'[/cyan]")
+                log_debug(f"  [cyan]Attempting to shrink generated variable '{var_name}': '{current_value}'[/cyan]")
 
-                # Progressive truncation strategies (semantic-preserving first)
-                candidates = []
-
-                # 1. Try to preserve semantic meaning by taking first part
-                if '_' in current_value:
-                    # "customer_support_billing" → "customer_support" → "customer"
-                    parts = current_value.split('_')
-                    if len(parts) > 1:
-                        candidates.append('_'.join(parts[:-1]))  # Remove last part
-                        candidates.append(parts[0])  # Just first part
-                    console.print(f"    [dim]Found underscore-separated value, parts: {parts}[/dim]")
-
-                if ' ' in current_value:
-                    # "customer support billing" → "customer support" → "customer"
-                    words = current_value.split()
-                    if len(words) > 1:
-                        candidates.append(' '.join(words[:-1]))  # Remove last word
-                        candidates.append(words[0])  # Just first word
-                    console.print(f"    [dim]Found space-separated value, words: {words}[/dim]")
-
-                # 2. Try LLM-based simplification (if non-deterministic mode)
+                # LLM MODE: Use lazy evaluation - test LLM candidate immediately, skip other strategies
                 if self.use_llm_simplification:
                     llm_candidates = self._get_llm_simplifications(current_value)
-                    candidates.extend(llm_candidates)
                     if llm_candidates:
-                        console.print(f"    [dim]Added {len(llm_candidates)} LLM-based candidates[/dim]")
+                        log_debug(f"    [dim]LLM generated {len(llm_candidates)} candidate(s)[/dim]")
+                        # Use first LLM candidate that's shorter
+                        for candidate in llm_candidates:
+                            if candidate and len(candidate) < len(current_value):
+                                new_variables[var_name] = candidate
+                                log_debug(f"    [green]✓ Shrinking '{var_name}': '{current_value}' → '{candidate}' (len: {len(current_value)} → {len(candidate)}) [LLM][/green]")
+                                return new_variables
 
-                # 3. Try token-based truncation (if tokenizer available)
+                    log_debug(f"    [dim]No valid LLM candidate found for '{var_name}'[/dim]")
+                    return variables  # No shrinking possible in LLM mode without valid LLM candidate
+
+                # DETERMINISTIC MODE: Generate all candidates, pick first shorter one
+                candidates = []
+
+                # 1. Try token-based truncation (if tokenizer available)
                 if self.tokenizer:
                     token_candidates = self._get_token_truncations(current_value)
                     candidates.extend(token_candidates)
                     if token_candidates:
-                        console.print(f"    [dim]Added {len(token_candidates)} token-based candidates[/dim]")
+                        log_debug(f"    [dim]Added {len(token_candidates)} token-based candidates[/dim]")
 
-                # 4. Fallback: character-based truncation (if still long or no tokenizer)
+                # 2. Fallback: character-based truncation
                 if len(current_value) > 15:
                     candidates.append(current_value[:15])
                 if len(current_value) > 10:
@@ -253,20 +242,19 @@ class ClassicShrinker(Shrinker):
                 if len(current_value) > 3:
                     candidates.append(current_value[:3])
 
-                console.print(f"    [dim]Generated {len(candidates)} candidates: {candidates[:3]}{'...' if len(candidates) > 3 else ''}[/dim]")
+                log_debug(f"    [dim]Generated {len(candidates)} candidates: {candidates[:3]}{'...' if len(candidates) > 3 else ''}[/dim]")
 
                 # Find first valid candidate that's shorter
                 for candidate in candidates:
                     if candidate and len(candidate) < len(current_value):
                         new_variables[var_name] = candidate
-                        console.print(f"    [green]✓ Shrinking '{var_name}': '{current_value}' → '{candidate}' (len: {len(current_value)} → {len(candidate)})[/green]")
-                        # Return immediately after first change to test one variable at a time
+                        log_debug(f"    [green]✓ Shrinking '{var_name}': '{current_value}' → '{candidate}' (len: {len(current_value)} → {len(candidate)})[/green]")
                         return new_variables
 
-                console.print(f"    [dim]No shorter candidate found for '{var_name}'[/dim]")
+                log_debug(f"    [dim]No shorter candidate found for '{var_name}'[/dim]")
 
         # No changes possible - return original variables unchanged
-        console.print(f"  [dim]No generated variables can be shrunk further[/dim]")
+        log_debug(f"  [dim]No generated variables can be shrunk further[/dim]")
         return variables
 
     def _get_token_truncations(self, text: str) -> List[str]:
@@ -324,7 +312,7 @@ class ClassicShrinker(Shrinker):
             return candidates
 
         except Exception as e:
-            console.print(f"    [yellow]Token truncation error: {e}[/yellow]")
+            log_debug(f"    [yellow]Token truncation error: {e}[/yellow]")
             return []
 
     def _get_llm_simplifications(self, text: str) -> List[str]:
@@ -348,38 +336,33 @@ class ClassicShrinker(Shrinker):
             if not llm_adapter:
                 return []
 
-            console.print(f"    [dim]Asking LLM to simplify '{text}'...[/dim]")
+            log_debug(f"    [dim]Asking LLM to simplify '{text}'...[/dim]")
 
-            # Ask LLM to simplify in different ways
-            prompts = [
-                f"Shorten this to 3-5 words while keeping core meaning: '{text}'. Output only the shortened version, nothing else.",
-                f"Simplify to bare minimum: '{text}'. Output only the result.",
-            ]
+            # Use single prompt to reduce LLM API calls
+            prompt = f"Shorten this to 3-5 words while keeping core meaning: '{text}'. Output only the shortened version, nothing else."
 
             candidates = []
-            for prompt in prompts:
-                try:
-                    simplified = llm_adapter.generate(
-                        prompt=prompt,
-                        max_tokens=20,
-                        temperature=0  # Deterministic simplification
-                    )
+            try:
+                simplified = llm_adapter.generate(
+                    prompt=prompt,
+                    max_tokens=20,
+                    temperature=0  # Deterministic simplification
+                )
 
-                    # Clean up the response
-                    simplified = simplified.strip().strip('"').strip("'").strip()
+                # Clean up the response
+                simplified = simplified.strip().strip('"').strip("'").strip()
 
-                    if simplified and len(simplified) < len(text) and simplified != text:
-                        candidates.append(simplified)
-                        console.print(f"      [dim]LLM suggested: '{simplified}'[/dim]")
+                if simplified and len(simplified) < len(text) and simplified != text:
+                    candidates.append(simplified)
+                    log_debug(f"      [dim]LLM suggested: '{simplified}'[/dim]")
 
-                except Exception as e:
-                    console.print(f"      [dim]LLM simplification attempt failed: {e}[/dim]")
-                    continue
+            except Exception as e:
+                log_debug(f"      [dim]LLM simplification attempt failed: {e}[/dim]")
 
             return candidates
 
         except Exception as e:
-            console.print(f"    [yellow]LLM simplification error: {e}[/yellow]")
+            log_debug(f"    [yellow]LLM simplification error: {e}[/yellow]")
             return []
 
     def _neutralize_variables(self, variables: Dict[str, Any], spec: Dict[str, Any]) -> Dict[str, Any]:
@@ -395,7 +378,7 @@ class ClassicShrinker(Shrinker):
                     # Remove optional variable
                     if var_name in new_variables:
                         del new_variables[var_name]
-                        console.print(f"  [cyan]Removing optional variable '{var_name}'[/cyan]")
+                        log_debug(f"  [cyan]Removing optional variable '{var_name}'[/cyan]")
                         return new_variables
 
         # If no optional variables, try setting to neutral values
@@ -418,7 +401,7 @@ class ClassicShrinker(Shrinker):
                     for candidate in neutral_candidates:
                         if candidate in values and candidate != current_value:
                             new_variables[var_name] = candidate
-                            console.print(f"  [cyan]Neutralizing '{var_name}': '{current_value}' → '{candidate}'[/cyan]")
+                            log_debug(f"  [cyan]Neutralizing '{var_name}': '{current_value}' → '{candidate}'[/cyan]")
                             return new_variables
 
         # No changes possible
@@ -445,7 +428,7 @@ class ClassicShrinker(Shrinker):
                 for option in simplified_options:
                     if option != value and len(option) < len(value):
                         new_variables[var_name] = option
-                        console.print(f"  [cyan]Simplifying '{var_name}': '{value}' → '{option}'[/cyan]")
+                        log_debug(f"  [cyan]Simplifying '{var_name}': '{value}' → '{option}'[/cyan]")
                         # Return immediately after first change to test one variable at a time
                         return new_variables
 
@@ -465,60 +448,11 @@ class ClassicShrinker(Shrinker):
         # Must have at least one matching violation
         return bool(original_sigs & test_sigs)
 
-    def find_boundary(self, passing_variables: Dict[str, Any], failing_variables: Dict[str, Any],
-                     spec: Dict[str, Any], runner: AgentRunner, judge: PropertyJudge) -> Optional[Dict[str, Any]]:
-        """Find the boundary between passing and failing cases"""
-
-        start_time = time.time()
-        console.print(f"[blue]Finding boundary between passing and failing cases...[/blue]")
-
-        # Binary search-like approach for enum variables
-        for var_name in failing_variables:
-            if var_name in passing_variables:
-                failing_value = failing_variables[var_name]
-                passing_value = passing_variables[var_name]
-
-                if failing_value != passing_value:
-                    # Try intermediate values if it's an enum
-                    var_spec = spec.get('variables', {}).get(var_name, {})
-                    if var_spec.get('type') == 'enum':
-                        values = var_spec.get('values', [])
-                        try:
-                            failing_idx = values.index(failing_value)
-                            passing_idx = values.index(passing_value)
-
-                            # Try values between passing and failing
-                            start_idx = min(failing_idx, passing_idx)
-                            end_idx = max(failing_idx, passing_idx)
-
-                            for i in range(start_idx + 1, end_idx):
-                                test_variables = copy.deepcopy(failing_variables)
-                                test_variables[var_name] = values[i]
-
-                                trace = runner.run_agent(
-                                    templates=spec.get('templates', {}),
-                                    variables=test_variables,
-                                    mcp_tools=spec.get('mcp_tools', [])
-                                )
-
-                                violations = judge.check_properties(test_variables, trace)
-
-                                if violations:
-                                    # Still failing, this might be our boundary
-                                    return test_variables
-
-                        except ValueError:
-                            continue
-
-        total_time = time.time() - start_time
-        console.print(f"[blue]Boundary search completed in {total_time:.3f}s[/blue]")
-        return None
-
     def demonstrate_minimality(self, minimal_variables: Dict[str, Any], spec: Dict[str, Any],
                              runner: AgentRunner, judge: PropertyJudge) -> Dict[str, Any]:
         """Demonstrate that the case is minimal by showing nearby passing cases"""
         start_time = time.time()
-        console.print(f"[blue]Demonstrating minimality by testing neighbors...[/blue]")
+        log_debug(f"[blue]Demonstrating minimality by testing neighbors...[/blue]")
 
         evidence = {
             'minimal_case': minimal_variables,
@@ -558,7 +492,7 @@ class ClassicShrinker(Shrinker):
                             })
 
         total_time = time.time() - start_time
-        console.print(f"[blue]Minimality demonstration completed in {total_time:.3f}s[/blue]")
-        console.print(f"[blue]Found {len(evidence['passing_neighbors'])} passing neighbors[/blue]")
+        log_debug(f"[blue]Minimality demonstration completed in {total_time:.3f}s[/blue]")
+        log_normal(f"[blue]Found {len(evidence['passing_neighbors'])} passing neighbors[/blue]")
 
         return evidence
