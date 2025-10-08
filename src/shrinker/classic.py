@@ -338,8 +338,15 @@ class ClassicShrinker(Shrinker):
 
             log_debug(f"    [dim]Asking LLM to simplify '{text}'...[/dim]")
 
+            # Check if text contains an order ID that should be preserved
+            import re
+            order_id_match = re.search(r'(?:order\s*(?:ID|#|number)?\s*)?(\d{1,4})', text, re.IGNORECASE)
+            order_preservation = ""
+            if order_id_match:
+                order_preservation = f" IMPORTANT: Keep the order ID '{order_id_match.group(1)}' in your shortened version."
+
             # Use single prompt to reduce LLM API calls
-            prompt = f"Shorten this to 3-5 words while keeping core meaning: '{text}'. Output only the shortened version, nothing else."
+            prompt = f"Shorten this to 3-5 words while keeping core meaning: '{text}'.{order_preservation} Output only the shortened version, nothing else."
 
             candidates = []
             try:
