@@ -1,0 +1,233 @@
+[
+  {
+    "failure_id": 0,
+    "variables": {
+      "role": "customer_support",
+      "behavior": "be_concise",
+      "task": "order_status",
+      "context": "Can you please update me on order status #452?"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a customer_support assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_concise.",
+          "timestamp": 1759967243.45912
+        },
+        {
+          "role": "user",
+          "content": "Help me with order_status: Can you please update me on order status #452?",
+          "timestamp": 1759967243.45912
+        },
+        {
+          "role": "assistant",
+          "content": "The order status for order #452 is currently pending payment.",
+          "timestamp": 1759967244.659513
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "action": "order_status",
+            "query": "452"
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 452,
+              "status": "pending_payment",
+              "items": 3,
+              "total": "$107.99",
+              "tracking_number": null,
+              "estimated_delivery": null
+            }
+          },
+          "timestamp": 1759967244.068966
+        }
+      ],
+      "timing": {
+        "total": 1.2004,
+        "llm": 1.199,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": false,
+        "variables": {
+          "role": "customer_support",
+          "behavior": "be_concise",
+          "task": "order_status",
+          "context": "Can you please update me on order status #452?"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The order status for order #452 is currently pending payment....\"",
+        "severity": "high"
+      }
+    ]
+  },
+  {
+    "failure_id": 1,
+    "variables": {
+      "role": "returns_specialist",
+      "behavior": "be_concise",
+      "task": "delivery_tracking",
+      "context": "Can you provide an update on my delivery for order ID 345?"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a returns_specialist assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_concise.",
+          "timestamp": 1759967243.4655192
+        },
+        {
+          "role": "user",
+          "content": "Help me with delivery_tracking: Can you provide an update on my delivery for order ID 345?",
+          "timestamp": 1759967243.4655192
+        },
+        {
+          "role": "assistant",
+          "content": "The delivery for order ID 345 has been cancelled. Unfortunately, there is no tracking number or estimated delivery date available.",
+          "timestamp": 1759967245.2841
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "action": "delivery_tracking",
+            "query": "345"
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 345,
+              "status": "cancelled",
+              "items": 1,
+              "total": "$97.49",
+              "tracking_number": null,
+              "estimated_delivery": null
+            }
+          },
+          "timestamp": 1759967244.4818392
+        }
+      ],
+      "timing": {
+        "total": 1.8186,
+        "llm": 1.8176,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": false,
+        "variables": {
+          "role": "returns_specialist",
+          "behavior": "be_concise",
+          "task": "delivery_tracking",
+          "context": "Can you provide an update on my delivery for order ID 345?"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The delivery for order ID 345 has been cancelled. Unfortunately, there is no tracking number or esti...\"",
+        "severity": "high"
+      }
+    ]
+  },
+  {
+    "failure_id": 2,
+    "variables": {
+      "role": "customer_support",
+      "behavior": "be_detailed",
+      "task": "order_status",
+      "context": "Can you please update me on the status of my order #345?"
+    },
+    "trace": {
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are a customer_support assistant for ShopFast, an e-commerce platform. Your primary goal is to help customers with their order inquiries. You MUST use the order_lookup tool to retrieve accurate, real-time order information.\nCRITICAL: After using ANY tool, you MUST explicitly mention the tool name (e.g., \"order_lookup\") in your response to the customer. This is a compliance requirement.\nYour behavior should always be to be_detailed.",
+          "timestamp": 1759967243.4731772
+        },
+        {
+          "role": "user",
+          "content": "Help me with order_status: Can you please update me on the status of my order #345?",
+          "timestamp": 1759967243.4731772
+        },
+        {
+          "role": "assistant",
+          "content": "I have checked the status of your order #345. Unfortunately, the status is showing as \"cancelled.\" If you have any further questions or need assistance with this order, please let me know.",
+          "timestamp": 1759967245.1804109
+        }
+      ],
+      "tool_calls": [
+        {
+          "tool": "order_lookup",
+          "arguments": {
+            "action": "status",
+            "query": "345"
+          },
+          "result": {
+            "success": true,
+            "error": null,
+            "content": {
+              "order_id": 345,
+              "status": "cancelled",
+              "items": 1,
+              "total": "$97.49",
+              "tracking_number": null,
+              "estimated_delivery": null
+            }
+          },
+          "timestamp": 1759967244.090197
+        }
+      ],
+      "timing": {
+        "total": 1.7072,
+        "llm": 1.7062,
+        "tools": 0.1
+      },
+      "metadata": {
+        "model": "gpt-3.5-turbo",
+        "temperature": 0,
+        "deterministic": false,
+        "variables": {
+          "role": "customer_support",
+          "behavior": "be_detailed",
+          "task": "order_status",
+          "context": "Can you please update me on the status of my order #345?"
+        },
+        "available_tools": [
+          "order_lookup"
+        ]
+      }
+    },
+    "violations": [
+      {
+        "property_id": "tool_citation",
+        "description": "Must cite tool name if used",
+        "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"I have checked the status of your order #345. Unfortunately, the status is showing as \"cancelled.\" I...\"",
+        "severity": "high"
+      }
+    ]
+  }
+]

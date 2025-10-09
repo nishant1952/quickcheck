@@ -1,0 +1,132 @@
+{
+  "metadata": {
+    "run_id": "run_20251009_051812_12ef9201_rand",
+    "timestamp": "2025-10-09T05:18:12.712698",
+    "total_cases": 3,
+    "passes": 0,
+    "failures": 3,
+    "deterministic": false,
+    "seed": null,
+    "config_hash": "12ef9201ac59328e0ee3db2a3709b254"
+  },
+  "summary": {
+    "pass_rate": 0.0,
+    "failure_rate": 1.0,
+    "unique_failure_modes": 1,
+    "properties_tested": 2,
+    "properties_violated": 1
+  },
+  "failure_clusters": [
+    {
+      "cluster_id": "5eaeb96e",
+      "property": "tool_citation",
+      "description": "Must cite tool name if used",
+      "count": 3,
+      "minimal_example": "Tool \"order_lookup\" used but not mentioned in response: \"The order status for order #452 is currently pending payment....\"",
+      "failures": [
+        {
+          "case_id": 0,
+          "variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "Can you please update me on order status #452?"
+          },
+          "trace_ref": "run_20251009_051812_12ef9201_rand_traces.json",
+          "trace_location": "\"failure_id\": 0",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The order status for order #452 is currently pending payment....\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "Upd"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "customer_support",
+              "behavior": "be_concise",
+              "task": "order_status",
+              "context": "Upd"
+            },
+            "passing_neighbors": []
+          }
+        },
+        {
+          "case_id": 1,
+          "variables": {
+            "role": "returns_specialist",
+            "behavior": "be_concise",
+            "task": "delivery_tracking",
+            "context": "Can you provide an update on my delivery for order ID 345?"
+          },
+          "trace_ref": "run_20251009_051812_12ef9201_rand_traces.json",
+          "trace_location": "\"failure_id\": 1",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"The delivery for order ID 345 has been cancelled. Unfortunately, there is no tracking number or esti...\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "345"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "customer_support",
+              "behavior": "be_concise",
+              "task": "order_status",
+              "context": "345"
+            },
+            "passing_neighbors": []
+          }
+        },
+        {
+          "case_id": 2,
+          "variables": {
+            "role": "customer_support",
+            "behavior": "be_detailed",
+            "task": "order_status",
+            "context": "Can you please update me on the status of my order #345?"
+          },
+          "trace_ref": "run_20251009_051812_12ef9201_rand_traces.json",
+          "trace_location": "\"failure_id\": 2",
+          "violations": [
+            {
+              "property_id": "tool_citation",
+              "description": "Must cite tool name if used",
+              "evidence": "Tool \"order_lookup\" used but not mentioned in response: \"I have checked the status of your order #345. Unfortunately, the status is showing as \"cancelled.\" I...\"",
+              "severity": "high"
+            }
+          ],
+          "shrunk_variables": {
+            "role": "customer_support",
+            "behavior": "be_concise",
+            "task": "order_status",
+            "context": "Or"
+          },
+          "minimality_proof": {
+            "minimal_case": {
+              "role": "customer_support",
+              "behavior": "be_concise",
+              "task": "order_status",
+              "context": "Or"
+            },
+            "passing_neighbors": []
+          }
+        }
+      ]
+    }
+  ]
+}

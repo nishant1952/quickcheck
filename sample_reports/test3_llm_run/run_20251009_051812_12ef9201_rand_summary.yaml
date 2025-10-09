@@ -1,0 +1,44 @@
+failure_clusters:
+- cluster_id: 5eaeb96e
+  count: 3
+  description: Must cite tool name if used
+  failures:
+  - case_id: 0
+    full_details: run_20251009_051812_12ef9201_rand_detailed.json
+    minimality_proof:
+      details: run_20251009_051812_12ef9201_rand_detailed.json
+      is_minimal: false
+      passing_neighbors_count: 0
+    original_variables:
+      behavior: be_concise
+      context: 'Can you please update me on order status #452?'
+      role: customer_support
+      task: order_status
+    shrink_stats:
+      steps: 0
+      time: 0
+    shrunk_variables:
+      behavior: be_concise
+      context: Upd
+      role: customer_support
+      task: order_status
+    trace_ref: run_20251009_051812_12ef9201_rand_traces.json
+    trace_search: '"failure_id": 0'
+  minimal_example: 'Tool "order_lookup" used but not mentioned in response: "The order
+    status for order #452 is currently pending payment...."'
+  property: tool_citation
+metadata:
+  config_hash: 12ef9201ac59328e0ee3db2a3709b254
+  deterministic: false
+  failures: 3
+  passes: 0
+  run_id: run_20251009_051812_12ef9201_rand
+  seed: null
+  timestamp: '2025-10-09T05:18:12.712698'
+  total_cases: 3
+summary:
+  failure_rate: 1.0
+  pass_rate: 0.0
+  properties_tested: 2
+  properties_violated: 1
+  unique_failure_modes: 1

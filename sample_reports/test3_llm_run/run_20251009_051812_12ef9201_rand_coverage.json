@@ -1,0 +1,40 @@
+{
+  "variables": {
+    "role": {
+      "total_values": 3,
+      "covered_values": 2,
+      "coverage_percent": 66.66666666666666,
+      "uncovered_values": [
+        "order_specialist"
+      ]
+    },
+    "behavior": {
+      "total_values": 2,
+      "covered_values": 2,
+      "coverage_percent": 100.0,
+      "uncovered_values": []
+    },
+    "task": {
+      "total_values": 4,
+      "covered_values": 2,
+      "coverage_percent": 50.0,
+      "uncovered_values": [
+        "order_cancellation",
+        "refund_inquiry"
+      ]
+    }
+  },
+  "properties": {
+    "tool_citation": {
+      "tested": true,
+      "violated": true,
+      "violation_count": 3
+    },
+    "helpful_response": {
+      "tested": true,
+      "violated": false,
+      "violation_count": 0
+    }
+  },
+  "total_combinations_tested": 3
+}
